@@ -80,7 +80,16 @@ const runnerLocations = [
       grade.works.flatMap((work) =>
         work.places.map((place) => [
           place.name,
-          { name: place.name, terrain: getTerrainForPlace(place.name) },
+          {
+            name: place.name,
+            terrain: getTerrainForPlace(place.name),
+            pageUrl: typeof place.url === "string" && place.url.startsWith("./html/")
+              ? new URL(
+                  place.url.slice("./html/".length),
+                  new URL("../html/", import.meta.url),
+                ).href
+              : null,
+          },
         ]),
       ),
     ),
@@ -119,6 +128,7 @@ let runnerDuckTimeoutId;
 let runnerLandmarkBag = [];
 let runnerLandmarkIndex = 0;
 let runnerLastLocation = null;
+const runnerLandmarkPhotoRequests = new Map();
 let runnerObstacles = [];
 let runnerDistance = 0;
 let runnerClearedObstacles = 0;
@@ -281,6 +291,77 @@ function stopTimer() {
   timerId = undefined;
 }
 
+function getRunnerLandmarkPhoto(location) {
+  if (!location.pageUrl) return Promise.resolve(null);
+  if (!runnerLandmarkPhotoRequests.has(location.pageUrl)) {
+    const request = fetch(location.pageUrl, {
+      cache: "force-cache",
+      credentials: "same-origin",
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Landmark page returned HTTP ${response.status}`);
+        }
+        return response.text();
+      })
+      .then((html) => {
+        const page = new DOMParser().parseFromString(html, "text/html");
+        for (const image of page.querySelectorAll("img[src]")) {
+          const source = image.getAttribute("src");
+          if (!source) continue;
+
+          const imageUrl = new URL(source, location.pageUrl);
+          const normalizedPath = decodeURIComponent(imageUrl.pathname)
+            .normalize("NFD")
+            .replace(/\p{Diacritic}/gu, "")
+            .toLowerCase();
+          if (
+            imageUrl.origin === window.location.origin &&
+            normalizedPath.includes("/hinh nckh 10-11-12/") &&
+            /\.(?:avif|jpe?g|png|webp)$/i.test(imageUrl.pathname)
+          ) {
+            return imageUrl.href;
+          }
+        }
+        return null;
+      });
+    runnerLandmarkPhotoRequests.set(location.pageUrl, request);
+  }
+  return runnerLandmarkPhotoRequests.get(location.pageUrl);
+}
+
+function setRunnerLandmarkBackdrop(course, location) {
+  course.dataset.landmark = location.name;
+  course.dataset.terrain = location.terrain;
+  const backdrop = course.querySelector(".course-landmark-background");
+  backdrop.classList.remove("is-loaded");
+  backdrop.removeAttribute("src");
+
+  void getRunnerLandmarkPhoto(location)
+    .then((source) => {
+      if (!course.isConnected || course.dataset.landmark !== location.name) return;
+      if (!source) {
+        console.warn(`No local landmark photo found for "${location.name}".`);
+        return;
+      }
+
+      backdrop.onload = () => {
+        if (course.dataset.landmark === location.name) {
+          backdrop.classList.add("is-loaded");
+        }
+      };
+      backdrop.onerror = () => {
+        if (course.dataset.landmark === location.name) {
+          console.warn(`Could not load the landmark photo for "${location.name}".`);
+        }
+      };
+      backdrop.src = source;
+    })
+    .catch((error) => {
+      console.warn(`Could not find a landmark photo for "${location.name}".`, error);
+    });
+}
+
 function stopMechanics() {
   window.clearInterval(mechanicIntervalId);
   window.clearTimeout(mechanicTimeoutId);
@@ -307,7 +388,7 @@ function updateRunnerMilestone(course, sign) {
   if (runnerClearedObstacles % OBSTACLES_PER_LANDMARK !== 0) return;
 
   const location = nextRunnerLocation();
-  course.dataset.terrain = location.terrain;
+  setRunnerLandmarkBackdrop(course, location);
   sign.textContent = `Chặng mới: ${location.name}`;
   sign.hidden = false;
   sign.classList.remove("course-sign-arrive");
@@ -655,7 +736,10 @@ function renderScene() {
     const course = document.createElement("div");
     course.className = "obstacle-course";
     const location = nextRunnerLocation();
-    course.dataset.terrain = location.terrain;
+    const backdrop = document.createElement("img");
+    backdrop.className = "course-landmark-background";
+    backdrop.alt = "";
+    backdrop.setAttribute("aria-hidden", "true");
     const sign = document.createElement("p");
     sign.className = "course-sign";
     sign.setAttribute("aria-live", "polite");
@@ -665,7 +749,8 @@ function renderScene() {
     runner.src = "/html/minigame-runner.svg";
     runner.alt = "Nhân vật đang chạy";
     runner.draggable = false;
-    course.append(runner, sign);
+    course.append(backdrop, runner, sign);
+    setRunnerLandmarkBackdrop(course, location);
     scene.append(course);
     gameControls.append(
       makeButton("Nhảy · Space / ↑", "game-button", () => jumpRunner(runner)),

@@ -715,6 +715,7 @@
   right: -2%;
   bottom: 8px;
   left: -2%;
+  z-index: 1;
   height: 48%;
   background: linear-gradient(155deg, transparent 38%, #a9bd92 39% 57%, transparent 58%) 0 100% /
       43% 100% repeat-x,
@@ -823,6 +824,23 @@
   content: "";
 }
 
+.course-landmark-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  filter: saturate(0.82) brightness(0.92);
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+
+.course-landmark-background.is-loaded {
+  opacity: 0.46;
+}
+
 .course-sign {
   position: absolute;
   z-index: 4;
@@ -897,7 +915,7 @@
   position: absolute;
   bottom: 3px;
   left: 17%;
-  z-index: 1;
+  z-index: 2;
   width: 70px;
   height: 92px;
   object-fit: contain;
