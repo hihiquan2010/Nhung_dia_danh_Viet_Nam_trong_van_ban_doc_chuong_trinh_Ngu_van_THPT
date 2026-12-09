@@ -5,6 +5,7 @@ import { menuData } from "./data.js";
 const SECONDS_PER_QUESTION = 15;
 const POINTS_PER_ANSWER = 100;
 const SPEED_BONUS_PER_SECOND = 5;
+const OBSTACLES_PER_LANDMARK = 5;
 const GAME_MODES = {
   football: {
     name: "Đá bóng luân lưu",
@@ -62,6 +63,19 @@ const placeNames = [
   ),
 ];
 
+const runnerLocations = [
+  ...new Map(
+    menuData.flatMap((grade) =>
+      grade.works.flatMap((work) =>
+        work.places.map((place) => [
+          place.name,
+          { name: place.name, terrain: getTerrainForPlace(place.name) },
+        ]),
+      ),
+    ),
+  ).values(),
+];
+
 const workQuestions = menuData.flatMap((grade) =>
   grade.works
     .filter((work) => work.places.length > 0)
@@ -85,14 +99,62 @@ let timerId;
 let mechanicIntervalId;
 let mechanicTimeoutId;
 let roundAdvanceTimeoutId;
+let immersiveModulePromise;
+let activeImmersiveScene;
 let runnerFrameId;
 let runnerDuckTimeoutId;
+let runnerLandmarkBag = [];
+let runnerLandmarkIndex = 0;
+let runnerLastLocation = null;
 let runnerObstacles = [];
 let runnerDistance = 0;
+let runnerClearedObstacles = 0;
 let tower = { left: 18, width: 64, blocks: [] };
 let movingBlockLeft = 0;
 let movingBlockDirection = 1;
 let answered = false;
+
+function disposeImmersiveScene() {
+  activeImmersiveScene?.dispose();
+  activeImmersiveScene = null;
+}
+
+async function loadImmersiveScene(scene, mount) {
+  const mode = selectedMode;
+  try {
+    immersiveModulePromise ??= import("./game-3d.js?v=immersive-3d-20261209").catch(
+      (error) => {
+        immersiveModulePromise = null;
+        throw error;
+      },
+    );
+    const { createImmersiveScene } = await immersiveModulePromise;
+    if (!mount.isConnected || selectedMode !== mode) return;
+
+    activeImmersiveScene = createImmersiveScene({
+      container: mount,
+      mode,
+      getState: () => ({
+        score,
+        question: questions[currentQuestionIndex],
+        aimIndex: Number(
+          gameControls.querySelector('input[type="range"]')?.value || 0,
+        ),
+        tower,
+        movingBlockLeft,
+      }),
+    });
+    scene.classList.add("has-3d-scene");
+  } catch (error) {
+    console.error("[Minigame] Could not initialize the 3D scene.", error);
+    gameControls.prepend(
+      createSceneItem(
+        "game-control-hint immersive-fallback",
+        "Không tải được cảnh 3D; đang dùng chế độ hiển thị dự phòng.",
+      ),
+    );
+  }
+}
 
 function shuffle(items) {
   const shuffledItems = [...items];
@@ -104,6 +166,49 @@ function shuffle(items) {
     ];
   }
   return shuffledItems;
+}
+
+function getTerrainForPlace(name) {
+  const normalizedName = name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/đ/g, "d")
+    .toLowerCase();
+
+  if (/\b(song|bien|vung|con|ho|cua|kenh|rach)\b/.test(normalizedName)) {
+    return "river";
+  }
+  if (/\b(nui|son|deo|tay bac|lam son|cao nguyen)\b/.test(normalizedName)) {
+    return "mountain";
+  }
+  if (/\b(thanh|do|ha noi|sai gon|thang long|pho|kinh)\b/.test(normalizedName)) {
+    return "city";
+  }
+  if (/\b(rung|vuon|tram|miet vuon|ca mau)\b/.test(normalizedName)) {
+    return "forest";
+  }
+  return "field";
+}
+
+function nextRunnerLocation() {
+  if (runnerLandmarkIndex >= runnerLandmarkBag.length) {
+    runnerLandmarkBag = shuffle(runnerLocations);
+    runnerLandmarkIndex = 0;
+    if (
+      runnerLandmarkBag.length > 1 &&
+      runnerLandmarkBag[0].name === runnerLastLocation
+    ) {
+      [runnerLandmarkBag[0], runnerLandmarkBag[1]] = [
+        runnerLandmarkBag[1],
+        runnerLandmarkBag[0],
+      ];
+    }
+  }
+
+  const location = runnerLandmarkBag[runnerLandmarkIndex];
+  runnerLandmarkIndex += 1;
+  runnerLastLocation = location.name;
+  return location;
 }
 
 function createQuestion(workEntry) {
@@ -154,6 +259,28 @@ function stopMechanics() {
   runnerObstacles = [];
 }
 
+function updateRunnerMilestone(course, sign) {
+  runnerClearedObstacles += 1;
+  questionCount.textContent =
+    `Đã vượt ${
+      runnerClearedObstacles % OBSTACLES_PER_LANDMARK || OBSTACLES_PER_LANDMARK
+    }` +
+    `/${OBSTACLES_PER_LANDMARK} chướng ngại vật · Địa danh kế tiếp sắp mở ra`;
+
+  if (runnerClearedObstacles % OBSTACLES_PER_LANDMARK !== 0) return;
+
+  const location = nextRunnerLocation();
+  course.dataset.terrain = location.terrain;
+  sign.textContent = `Chặng mới: ${location.name}`;
+  sign.hidden = false;
+  sign.classList.remove("course-sign-arrive");
+  void sign.offsetWidth;
+  sign.classList.add("course-sign-arrive");
+  questionCount.textContent =
+    `Địa danh mới: ${location.name} · Vượt thêm ${OBSTACLES_PER_LANDMARK}` +
+    " chướng ngại vật để khám phá tiếp";
+}
+
 function startTimer() {
   stopTimer();
   remainingSeconds = SECONDS_PER_QUESTION;
@@ -198,12 +325,20 @@ function getRelativeFraction(element, container) {
 }
 
 function renderScene() {
+  disposeImmersiveScene();
   const scene = document.createElement("div");
   scene.className = `scene-visual scene-${selectedMode}`;
   const detail = document.createElement("p");
   detail.className = "scene-detail";
   detail.textContent = GAME_MODES[selectedMode].action;
   scene.append(detail);
+  const usesThreeScene = selectedMode !== "obstacle";
+  const threeMount = usesThreeScene ? document.createElement("div") : null;
+  if (threeMount) {
+    threeMount.className = "three-scene-mount";
+    threeMount.setAttribute("aria-hidden", "true");
+    scene.append(threeMount);
+  }
   gameControls.replaceChildren();
 
   if (selectedMode === "football") {
@@ -246,6 +381,11 @@ function renderScene() {
         );
         const aimedCorrectly = Number(aim.value) === correctIndex;
         const timedCorrectly = markerPosition >= 0.4 && markerPosition <= 0.6;
+        activeImmersiveScene?.act({
+          type: "kick",
+          targetIndex: Number(aim.value),
+          success: aimedCorrectly && timedCorrectly,
+        });
         finishAttempt(
           aimedCorrectly && timedCorrectly,
           aimedCorrectly && timedCorrectly
@@ -288,6 +428,7 @@ function renderScene() {
       }
       const expectedAction = belongsToWork ? "hit" : "let";
       const succeeded = action === expectedAction;
+      activeImmersiveScene?.act({ type: "rally", action });
       const text = belongsToWork
         ? "Đỡ bóng chính xác, địa danh này thuộc tác phẩm!"
         : "Để bóng lạc đề trôi qua — giữ được nhịp rally!";
@@ -339,6 +480,12 @@ function renderScene() {
     hoops.addEventListener("click", (event) => {
       const target = event.target.closest(".basket-target");
       if (!target || answered) return;
+      const targetIndex = [...hoops.querySelectorAll(".basket-target")].indexOf(target);
+      activeImmersiveScene?.act({
+        type: "shot",
+        targetIndex,
+        success: target.dataset.place === question.correctPlace.name,
+      });
       finishAttempt(
         target.dataset.place === question.correctPlace.name,
         target.dataset.place === question.correctPlace.name
@@ -377,12 +524,15 @@ function renderScene() {
         );
       });
       if (!target) {
+        activeImmersiveScene?.act({ type: "shot", targetIndex: -1, success: false });
         finishAttempt(false, "Bóng chưa vào rổ — hãy kéo thẳng tới một chiếc rổ.");
         return;
       }
+      const targetIndex = [...hoops.querySelectorAll(".basket-target")].indexOf(target);
       const succeeded =
         target.dataset.place === question.correctPlace.name &&
         dragDistance >= 55;
+      activeImmersiveScene?.act({ type: "shot", targetIndex, success: succeeded });
       finishAttempt(
         succeeded,
         succeeded
@@ -434,6 +584,7 @@ function renderScene() {
       const overlapRatio = overlapWidth / tower.width;
       if (overlapRatio < 0.2) {
         field.classList.add("is-wobbling");
+        activeImmersiveScene?.act({ type: "stack", success: false });
         finishAttempt(false, "Khối gỗ rơi khỏi tháp — thử canh khối tiếp theo.");
         return;
       }
@@ -442,6 +593,7 @@ function renderScene() {
         width: overlapWidth,
         blocks: [...tower.blocks, { left: overlapStart, width: overlapWidth, name: movingBlock.textContent }],
       };
+      activeImmersiveScene?.act({ type: "stack", success: true });
       finishAttempt(
         true,
         `Xếp vững! ${Math.round(overlapRatio * 100)}% khối gỗ nằm trên tháp.`,
@@ -465,9 +617,12 @@ function renderScene() {
   } else {
     const course = document.createElement("div");
     course.className = "obstacle-course";
+    const location = nextRunnerLocation();
+    course.dataset.terrain = location.terrain;
     const sign = document.createElement("p");
     sign.className = "course-sign";
-    sign.textContent = `Địa danh: ${questions[currentQuestionIndex].correctPlace.name} · ${questions[currentQuestionIndex].work}`;
+    sign.setAttribute("aria-live", "polite");
+    sign.hidden = true;
     const runner = document.createElement("img");
     runner.className = "course-runner";
     runner.src = "/html/minigame-runner.svg";
@@ -496,6 +651,8 @@ function renderScene() {
       gameScene.querySelector(".obstacle-course"),
       gameScene.querySelector(".course-runner"),
     );
+  } else if (threeMount) {
+    void loadImmersiveScene(scene, threeMount);
   }
 }
 
@@ -574,7 +731,7 @@ function startObstacleRun(course, runner) {
     element.setAttribute("aria-hidden", "true");
     element.style.left = `${course.clientWidth + 24}px`;
     course.append(element);
-    runnerObstacles.push({ element, x: course.clientWidth + 24, type });
+    runnerObstacles.push({ element, x: course.clientWidth + 24, type, cleared: false });
   }
 
   function runFrame(timestamp) {
@@ -613,6 +770,11 @@ function startObstacleRun(course, runner) {
         return;
       }
 
+      if (!obstacle.cleared && obstacle.x + bounds.width < runnerBounds.left - 10) {
+        obstacle.cleared = true;
+        updateRunnerMilestone(course, course.querySelector(".course-sign"));
+      }
+
       if (obstacle.x + bounds.width >= 0) {
         remainingObstacles.push(obstacle);
       } else {
@@ -637,7 +799,7 @@ function renderQuestion() {
   modeLabel.textContent = modeName;
   sceneTitle.textContent = modeName;
   questionCount.textContent = isObstacleRun
-    ? `Địa danh: ${question.correctPlace.name} · ${question.work}`
+    ? `Vượt qua 0/${OBSTACLES_PER_LANDMARK} chướng ngại vật để khám phá địa danh`
     : `Lượt ${roundNumber} · Danh mục ${currentQuestionIndex + 1}/${questions.length}`;
   const prompts = {
     football: `Tác phẩm “${question.work}” gắn với một trong các vùng sút. Chỉnh hướng và sút khi kim vào vùng xanh.`,
@@ -740,6 +902,7 @@ async function saveScore() {
 function finishGame(reason) {
   stopTimer();
   stopMechanics();
+  disposeImmersiveScene();
   playPanel.hidden = true;
   resultPanel.hidden = false;
   resultTitle.textContent = "Lượt chơi kết thúc";
@@ -767,6 +930,10 @@ function startGame(mode = selectedMode) {
   roundNumber = 0;
   score = 0;
   correctStreak = 0;
+  runnerLandmarkBag = shuffle(runnerLocations);
+  runnerLandmarkIndex = 0;
+  runnerLastLocation = null;
+  runnerClearedObstacles = 0;
   tower = { left: 18, width: 64, blocks: [] };
   movingBlockDirection = 1;
   modeList.hidden = true;
@@ -799,6 +966,7 @@ modeList.addEventListener("click", (event) => {
 backToModesButton.addEventListener("click", () => {
   stopTimer();
   stopMechanics();
+  disposeImmersiveScene();
   playPanel.hidden = true;
   modeList.hidden = false;
 });

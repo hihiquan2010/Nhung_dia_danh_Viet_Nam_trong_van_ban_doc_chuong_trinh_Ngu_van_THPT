@@ -63,8 +63,12 @@ cộng đồng, minigame và các trang địa danh.
 Minigame production dùng đường dẫn `/minigame`, lấy câu hỏi từ danh mục trong
 `js/data.js` (không lấy bài cộng đồng), có năm kiểu thử thách và bảng xếp hạng
 theo điểm tốt nhất của tài khoản đã đăng nhập. Chế độ Vượt ải là runner liên tục:
-nhảy qua bụi tre, cúi né chim bay và ghi điểm theo quãng đường. Các chế độ khác
-chơi tiếp không giới hạn cho tới khi người chơi trượt lượt.
+nhảy qua bụi tre, cúi né chim bay và ghi điểm theo quãng đường. Cứ vượt năm
+chướng ngại vật, trò chơi chuyển sang cảnh địa hình ngẫu nhiên gắn với một địa
+danh trong danh mục và hiện tên địa danh đó. Các chế độ khác chơi tiếp không
+giới hạn cho tới khi người chơi trượt lượt.
+Đá bóng, bóng bàn, ném rổ và xếp gỗ dùng cảnh 3D WebGL dựng bằng hình khối tự
+tạo; không sử dụng hình ảnh, nhân vật hay nhãn hiệu của trò chơi khác.
 
 ### Vai trò cộng đồng
 
