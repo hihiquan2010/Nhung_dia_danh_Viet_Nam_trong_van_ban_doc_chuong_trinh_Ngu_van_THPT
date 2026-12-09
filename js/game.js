@@ -74,6 +74,24 @@ const placeNames = [
   ),
 ];
 
+function getRunnerLandmarkPageUrl(placeUrl) {
+  if (typeof placeUrl !== "string") return null;
+  if (placeUrl.startsWith("./html/")) {
+    return new URL(
+      placeUrl.slice("./html/".length),
+      new URL("../html/", import.meta.url),
+    ).href;
+  }
+  if (placeUrl.startsWith("/dia-danh/")) {
+    const pageUrl = new URL(placeUrl, import.meta.url);
+    return pageUrl.origin === new URL(import.meta.url).origin &&
+      pageUrl.pathname.startsWith("/dia-danh/")
+      ? pageUrl.href
+      : null;
+  }
+  return null;
+}
+
 const runnerLocations = [
   ...new Map(
     menuData.flatMap((grade) =>
@@ -83,12 +101,7 @@ const runnerLocations = [
           {
             name: place.name,
             terrain: getTerrainForPlace(place.name),
-            pageUrl: typeof place.url === "string" && place.url.startsWith("./html/")
-              ? new URL(
-                  place.url.slice("./html/".length),
-                  new URL("../html/", import.meta.url),
-                ).href
-              : null,
+            pageUrl: getRunnerLandmarkPageUrl(place.url),
           },
         ]),
       ),
