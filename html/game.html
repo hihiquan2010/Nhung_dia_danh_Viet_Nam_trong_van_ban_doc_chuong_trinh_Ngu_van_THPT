@@ -8,7 +8,7 @@
       content="Chơi minigame kiến thức địa danh và tác phẩm Ngữ văn THPT."
     />
     <link rel="stylesheet" href="../css/style.css" />
-    <link rel="stylesheet" href="../css/game.css?v=immersive-3d-20261209" />
+    <link rel="stylesheet" href="../css/game.css?v=live-matches-20261126" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -66,6 +66,35 @@
             <span class="mode-card-description">Chạy liên tục, né vật cản và khám phá địa danh mới mỗi 5 chướng ngại vật.</span>
           </button>
         </div>
+        <section id="online-lobby" class="online-lobby" aria-labelledby="online-title" hidden>
+          <div class="online-lobby-heading">
+            <div>
+              <p class="game-eyebrow">SẢNH TRỰC TUYẾN</p>
+              <h3 id="online-title">Người chơi đang online</h3>
+            </div>
+            <p id="online-count" class="online-count">0 người</p>
+          </div>
+          <ul id="online-player-list" class="online-player-list" aria-live="polite"></ul>
+          <div class="matchmaking-controls">
+            <label for="match-mode">
+              Chọn trò
+              <select id="match-mode">
+                <option value="football">Đá bóng luân lưu</option>
+                <option value="table-tennis">Bóng bàn trí nhớ</option>
+                <option value="basketball">Ném rổ địa danh</option>
+                <option value="wood-stack">Xếp gỗ tháp chữ</option>
+                <option value="obstacle">Vượt ải trang văn</option>
+              </select>
+            </label>
+            <button id="join-match-button" class="game-button" type="button">Ghép trận</button>
+            <button id="cancel-match-button" class="text-button" type="button" hidden>
+              Hủy tìm trận
+            </button>
+          </div>
+          <p id="matchmaking-status" class="matchmaking-status" aria-live="polite">
+            Đang tải danh sách người chơi…
+          </p>
+        </section>
       </section>
 
       <section id="play-panel" class="game-card play-panel" hidden>
@@ -78,6 +107,7 @@
             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Chọn trò khác
           </button>
         </div>
+        <p id="opponent-status" class="opponent-status" aria-live="polite" hidden></p>
         <div id="game-scene" class="game-scene" aria-live="polite"></div>
         <div class="quiz-topline">
           <p id="question-count"></p>
@@ -111,9 +141,13 @@
         <p id="final-score" class="final-score"></p>
         <p id="result-message" class="result-message"></p>
         <p id="submission-status" class="submission-status" aria-live="polite"></p>
+        <p id="match-result-status" class="submission-status" aria-live="polite" hidden></p>
         <div class="result-actions">
           <button id="restart-button" class="game-button" type="button">
             <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Chơi lại
+          </button>
+          <button id="back-to-modes-from-result" class="text-button" type="button">
+            Chọn trò khác
           </button>
           <a class="game-link" href="../index.html">Về trang chủ</a>
         </div>
@@ -146,11 +180,13 @@
       </section>
       <p class="game-note">
         Có thể chơi không cần đăng nhập; chỉ người đăng nhập mới ghi được điểm
-        lên bảng xếp hạng. Mỗi chế độ chỉ kết thúc khi bạn trượt lượt.
+        lên bảng xếp hạng và xuất hiện trong sảnh ghép trận. Hai người ghép cùng
+        chế độ sẽ nhận cùng bộ câu hỏi; điểm trận đấu do trò chơi trên trình duyệt
+        báo cáo và không dùng cho bảng xếp hạng.
       </p>
     </main>
     <footer id="footer"></footer>
     <script type="module" src="../js/header_footer.js?v=header-route-fix-20261124"></script>
-    <script type="module" src="../js/game.js?v=immersive-3d-20261209"></script>
+    <script type="module" src="../js/game.js?v=live-matches-20261126"></script>
   </body>
 </html>

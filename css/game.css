@@ -65,6 +65,91 @@
   text-align: right;
 }
 
+.online-lobby {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #dfe6d9;
+  border-radius: 14px;
+  background: #f5f8f2;
+}
+
+.online-lobby-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.online-lobby-heading h3 {
+  margin: 0;
+  color: #2c4c3b;
+}
+
+.online-count,
+.matchmaking-status,
+.opponent-status {
+  margin: 8px 0 0;
+  color: #62645e;
+  line-height: 1.5;
+}
+
+.online-player-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.online-player-list li {
+  padding: 6px 10px;
+  border: 1px solid #d9e3d3;
+  border-radius: 999px;
+  background: #fff;
+  color: #425547;
+  font-size: 0.88rem;
+}
+
+.matchmaking-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.matchmaking-controls label {
+  display: grid;
+  gap: 5px;
+  color: #425547;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.matchmaking-controls select {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #dedbd2;
+  border-radius: 8px;
+  background: #fff;
+  color: #292b27;
+  font: inherit;
+}
+
+.opponent-status {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #edf4e9;
+  color: #36583f;
+  font-weight: 700;
+}
+
+.matchmaking-controls button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .mode-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));

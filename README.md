@@ -70,6 +70,17 @@ giới hạn cho tới khi người chơi trượt lượt.
 Đá bóng, bóng bàn, ném rổ và xếp gỗ dùng cảnh 3D WebGL dựng bằng hình khối tự
 tạo; không sử dụng hình ảnh, nhân vật hay nhãn hiệu của trò chơi khác.
 
+Người đăng nhập có thể xuất hiện trong sảnh online và ghép trận cùng chế độ với
+một người chơi khác. Hai máy nhận cùng bộ câu hỏi và thứ tự thử thách; chơi đơn
+vẫn mở cho khách. Trận kết thúc theo luật hiện tại của từng trò (trả lời sai/hết
+giờ hoặc va chướng ngại vật); kết quả trận chỉ dùng để so điểm giữa hai người,
+không được xem là điểm đã xác thực phía máy chủ và không đi vào bảng xếp hạng.
+Migration
+[`20261124010000_minigame_live_matches.sql`](./supabase/migrations/20261124010000_minigame_live_matches.sql)
+phải được áp dụng riêng lên Supabase production trước khi bật ghép trận. Workflow
+GitHub Pages chỉ triển khai website, không áp dụng migration; Supabase Realtime
+cần cho phép private channels và tắt quyền truy cập public channel.
+
 ### Vai trò cộng đồng
 
 Mọi tài khoản mới mặc định có role `users`; chỉ Owner được cấp Moderator cho tài

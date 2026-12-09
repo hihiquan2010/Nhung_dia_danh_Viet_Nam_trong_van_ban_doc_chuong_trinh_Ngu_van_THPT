@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { menuData } from "./data.js";
+import { MinigameOnline } from "./minigame-online.js";
 
 const SECONDS_PER_QUESTION = 15;
 const POINTS_PER_ANSWER = 100;
@@ -54,6 +55,16 @@ const leaderboardMode = document.getElementById("leaderboard-mode");
 const leaderboardStatus = document.getElementById("leaderboard-status");
 const leaderboardList = document.getElementById("leaderboard-list");
 const leaderboardSignin = document.getElementById("leaderboard-signin");
+const onlineLobby = document.getElementById("online-lobby");
+const onlineCount = document.getElementById("online-count");
+const onlinePlayerList = document.getElementById("online-player-list");
+const matchMode = document.getElementById("match-mode");
+const joinMatchButton = document.getElementById("join-match-button");
+const cancelMatchButton = document.getElementById("cancel-match-button");
+const matchmakingStatus = document.getElementById("matchmaking-status");
+const opponentStatus = document.getElementById("opponent-status");
+const matchResultStatus = document.getElementById("match-result-status");
+const backToModesFromResultButton = document.getElementById("back-to-modes-from-result");
 
 const placeNames = [
   ...new Set(
@@ -88,6 +99,8 @@ const workQuestions = menuData.flatMap((grade) =>
 
 let supabase = null;
 let currentUser = null;
+let onlineClient = null;
+let activeMatch = null;
 let selectedMode = "football";
 let questions = [];
 let currentQuestionIndex = 0;
@@ -113,6 +126,11 @@ let tower = { left: 18, width: 64, blocks: [] };
 let movingBlockLeft = 0;
 let movingBlockDirection = 1;
 let answered = false;
+let matchRandom = null;
+let currentRoundRandom = Math.random;
+let runnerRandom = Math.random;
+let progressBroadcastIntervalId;
+let gameHasEnded = false;
 
 function disposeImmersiveScene() {
   activeImmersiveScene?.dispose();
@@ -156,10 +174,21 @@ async function loadImmersiveScene(scene, mount) {
   }
 }
 
-function shuffle(items) {
+function createSeededRandom(seed) {
+  let state = Number(seed) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(items, random = Math.random) {
   const shuffledItems = [...items];
   for (let index = shuffledItems.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
+    const swapIndex = Math.floor(random() * (index + 1));
     [shuffledItems[index], shuffledItems[swapIndex]] = [
       shuffledItems[swapIndex],
       shuffledItems[index],
@@ -192,7 +221,7 @@ function getTerrainForPlace(name) {
 
 function nextRunnerLocation() {
   if (runnerLandmarkIndex >= runnerLandmarkBag.length) {
-    runnerLandmarkBag = shuffle(runnerLocations);
+    runnerLandmarkBag = shuffle(runnerLocations, matchRandom || Math.random);
     runnerLandmarkIndex = 0;
     if (
       runnerLandmarkBag.length > 1 &&
@@ -211,23 +240,31 @@ function nextRunnerLocation() {
   return location;
 }
 
-function createQuestion(workEntry) {
+function createQuestion(workEntry, random = Math.random) {
   const correctPlace =
-    workEntry.places[Math.floor(Math.random() * workEntry.places.length)];
+    workEntry.places[Math.floor(random() * workEntry.places.length)];
   const distractors = shuffle(
     placeNames.filter(
       (name) => !workEntry.places.some((place) => place.name === name),
     ),
+    random,
   ).slice(0, 3);
 
   return {
     ...workEntry,
     correctPlace,
-    options: shuffle([
-      correctPlace,
-      ...distractors.map((name) => ({ name })),
-    ]),
+    options: shuffle(
+      [correctPlace, ...distractors.map((name) => ({ name }))],
+      random,
+    ),
   };
+}
+
+function createQuestionDeck(seed) {
+  const random = createSeededRandom(seed);
+  return shuffle(workQuestions, random).map((workEntry) =>
+    createQuestion(workEntry, random),
+  );
 }
 
 function updateScore() {
@@ -403,7 +440,7 @@ function renderScene() {
   } else if (selectedMode === "table-tennis") {
     const question = questions[currentQuestionIndex];
     const ballPlace = question.options[
-      Math.floor(Math.random() * question.options.length)
+      Math.floor(currentRoundRandom() * question.options.length)
     ];
     const ball = createSceneItem("rally-ball", ballPlace.name);
     const belongsToWork = question.places.some(
@@ -723,7 +760,7 @@ function startObstacleRun(course, runner) {
 
   function spawnObstacle() {
     const type =
-      runnerDistance > 700 && Math.random() < 0.24
+      runnerDistance > 700 && runnerRandom() < 0.24
         ? "obstacle-overhead"
         : "obstacle-ground";
     const element = createSceneItem("course-obstacle", "");
@@ -747,7 +784,7 @@ function startObstacleRun(course, runner) {
     if (runnerDistance >= nextObstacleDistance) {
       spawnObstacle();
       nextObstacleDistance =
-        runnerDistance + 470 + Math.random() * 210 - Math.min(90, (speed - 260) * 0.3);
+        runnerDistance + 470 + runnerRandom() * 210 - Math.min(90, (speed - 260) * 0.3);
     }
 
     const runnerBounds = runner.getBoundingClientRect();
@@ -793,6 +830,9 @@ function renderQuestion() {
   answered = false;
   const question = questions[currentQuestionIndex];
   roundNumber += 1;
+  currentRoundRandom = activeMatch
+    ? createSeededRandom((Number(activeMatch.seed) + roundNumber * 0x9e3779b9) >>> 0)
+    : Math.random;
   const modeName = GAME_MODES[selectedMode].name;
   const isObstacleRun = selectedMode === "obstacle";
 
@@ -900,8 +940,12 @@ async function saveScore() {
 }
 
 function finishGame(reason) {
+  if (gameHasEnded) return;
+  gameHasEnded = true;
   stopTimer();
   stopMechanics();
+  window.clearInterval(progressBroadcastIntervalId);
+  progressBroadcastIntervalId = undefined;
   disposeImmersiveScene();
   playPanel.hidden = true;
   resultPanel.hidden = false;
@@ -912,25 +956,62 @@ function finishGame(reason) {
       ? `Bạn đã chạy được ${score} điểm. ${reason}`
       : `Bạn đã vượt qua ${Math.max(0, roundNumber - 1)} lượt. ${reason}`;
   submissionStatus.textContent = "";
-  void saveScore();
+  if (activeMatch) {
+    matchResultStatus.hidden = false;
+    matchResultStatus.textContent = "Bạn đã kết thúc lượt; đang chờ đối thủ hoàn thành.";
+    restartButton.disabled = true;
+    restartButton.textContent = "Đang chờ đối thủ";
+    if (onlineClient) {
+      void onlineClient.submitResult(score).catch((error) => {
+        matchResultStatus.textContent = "Chưa gửi được kết quả trận đấu. Vui lòng kiểm tra kết nối.";
+        console.error("Could not submit minigame match result:", error);
+      });
+    } else {
+      matchResultStatus.textContent = "Mất kết nối tài khoản; kết quả trận chưa được gửi.";
+    }
+    submissionStatus.textContent = "Điểm trận chỉ dùng để so sánh và không ghi vào bảng xếp hạng.";
+  } else {
+    matchResultStatus.hidden = true;
+    restartButton.disabled = false;
+    restartButton.textContent = "Chơi lại";
+    void saveScore();
+  }
 }
 
-function startGame(mode = selectedMode) {
+function startGame(mode = selectedMode, match = null) {
   if (!GAME_MODES[mode]) return;
   stopTimer();
   stopMechanics();
+  window.clearInterval(progressBroadcastIntervalId);
+  progressBroadcastIntervalId = undefined;
+  if (!match && onlineClient) {
+    void onlineClient.cancelQueue().catch((error) => {
+      console.error("Could not leave minigame matchmaking queue:", error);
+      matchmakingStatus.textContent = "Không thể hủy tìm trận. Vui lòng thử lại.";
+    });
+  }
   if (workQuestions.length === 0 || placeNames.length < 4) {
     authStatus.textContent = "Chưa đủ dữ liệu địa danh để bắt đầu minigame.";
     return;
   }
 
   selectedMode = mode;
-  questions = shuffle(workQuestions).map(createQuestion);
+  gameHasEnded = false;
+  activeMatch = match;
+  matchRandom = null;
+  runnerRandom = Math.random;
+  if (activeMatch) {
+    matchRandom = createSeededRandom(activeMatch.seed);
+    runnerRandom = createSeededRandom(Number(activeMatch.seed) ^ 0x5f356495);
+    questions = createQuestionDeck(activeMatch.seed);
+  } else {
+    questions = shuffle(workQuestions).map((workEntry) => createQuestion(workEntry));
+  }
   currentQuestionIndex = 0;
   roundNumber = 0;
   score = 0;
   correctStreak = 0;
-  runnerLandmarkBag = shuffle(runnerLocations);
+  runnerLandmarkBag = shuffle(runnerLocations, matchRandom || Math.random);
   runnerLandmarkIndex = 0;
   runnerLastLocation = null;
   runnerClearedObstacles = 0;
@@ -939,23 +1020,226 @@ function startGame(mode = selectedMode) {
   modeList.hidden = true;
   resultPanel.hidden = true;
   playPanel.hidden = false;
+  restartButton.disabled = false;
+  restartButton.textContent = "Chơi lại";
+  opponentStatus.hidden = !activeMatch;
+  matchResultStatus.hidden = true;
+  if (activeMatch) {
+    progressBroadcastIntervalId = window.setInterval(() => {
+      void onlineClient?.sendProgress({
+        score,
+        round: roundNumber,
+        finished: false,
+      });
+    }, 2500);
+  }
   renderQuestion();
 }
 
 function advanceQuestion() {
   currentQuestionIndex += 1;
   if (currentQuestionIndex >= questions.length) {
-    questions = shuffle(workQuestions).map(createQuestion);
-    currentQuestionIndex = 0;
+    if (activeMatch) {
+      currentQuestionIndex = 0;
+    } else {
+      questions = shuffle(workQuestions).map((workEntry) => createQuestion(workEntry));
+      currentQuestionIndex = 0;
+    }
   }
   renderQuestion();
 }
 
 function updateAuthStatus() {
   authStatus.textContent = currentUser
-    ? "Đã đăng nhập · điểm tốt nhất sẽ được lưu vào bảng xếp hạng."
-    : "Bạn có thể chơi ngay; cần đăng nhập để ghi danh điểm.";
+    ? "Đã đăng nhập · điểm tốt nhất được lưu và bạn có thể xuất hiện trong sảnh ghép trận."
+    : "Bạn có thể chơi đơn ngay; đăng nhập để xuất hiện trong sảnh và ghép trận.";
   leaderboardSignin.hidden = Boolean(currentUser);
+  onlineLobby.hidden = !currentUser || !supabase;
+}
+
+function renderOnlinePlayers(players) {
+  onlineCount.textContent = `${players.length} người`;
+  onlinePlayerList.replaceChildren();
+
+  if (players.length === 0) {
+    const emptyItem = document.createElement("li");
+    emptyItem.textContent = "Chưa có người chơi online.";
+    onlinePlayerList.append(emptyItem);
+    return;
+  }
+
+  players.slice(0, 20).forEach((player) => {
+    const item = document.createElement("li");
+    item.textContent =
+      player.user_id === currentUser?.id
+        ? `${player.display_name || "Thành viên"} (bạn)`
+        : player.display_name || "Thành viên";
+    onlinePlayerList.append(item);
+  });
+
+  if (players.length > 20) {
+    const moreItem = document.createElement("li");
+    moreItem.textContent = `+ ${players.length - 20} người nữa`;
+    onlinePlayerList.append(moreItem);
+  }
+}
+
+function updateMatchmakingControls(status) {
+  const isWaiting = status === "waiting";
+  const isActive = status === "active";
+  joinMatchButton.disabled = isWaiting || isActive;
+  cancelMatchButton.hidden = !isWaiting;
+  matchMode.disabled = isWaiting || isActive;
+  modeList.querySelectorAll("button").forEach((button) => {
+    button.disabled = isWaiting || isActive;
+  });
+
+  if (isWaiting) {
+    matchmakingStatus.textContent = "Đang tìm người chơi cùng chế độ…";
+  } else if (status === "cancelled") {
+    matchmakingStatus.textContent = "Đã hủy tìm trận.";
+  } else if (!isActive) {
+    matchmakingStatus.textContent = "Chọn trò chơi để tìm đối thủ.";
+  }
+}
+
+function startMatchedGame(match) {
+  matchmakingStatus.textContent =
+    `Đã ghép với ${match.opponent_name || "người chơi"} · bắt đầu trận đấu…`;
+  opponentStatus.textContent =
+    `Đang đấu với ${match.opponent_name || "đối thủ"} · cùng bộ câu hỏi và thử thách.`;
+  updateMatchmakingControls("active");
+  matchMode.value = match.game_id;
+  startGame(match.game_id, match);
+}
+
+function handleMatchUpdate(match) {
+  if (!activeMatch || activeMatch.match_id !== match.match_id) return;
+
+  const opponentIsPlayerOne = match.player_one_id === activeMatch.opponent_id;
+  const opponentFinished = opponentIsPlayerOne
+    ? match.player_one_finished
+    : match.player_two_finished;
+  const opponentOnline = opponentIsPlayerOne
+    ? match.player_one_online
+    : match.player_two_online;
+  const opponentName = activeMatch.opponent_name || "Đối thủ";
+  opponentStatus.hidden = false;
+  opponentStatus.textContent = opponentFinished
+    ? `${opponentName} đã hoàn thành lượt.`
+    : opponentOnline
+      ? `Đang chờ ${opponentName} · trận đấu đang diễn ra.`
+      : `${opponentName} đang ngoại tuyến; trận sẽ đồng bộ khi họ kết nối lại.`;
+
+  if (!resultPanel.hidden && !matchResultStatus.hidden) {
+    matchResultStatus.textContent = opponentFinished
+      ? "Cả hai đã hoàn thành; đang xác nhận kết quả."
+      : opponentOnline
+        ? "Bạn đã xong lượt; đang chờ đối thủ hoàn thành."
+        : "Đối thủ đang ngoại tuyến; kết quả sẽ được cập nhật khi họ quay lại.";
+  }
+}
+
+function handleOpponentProgress(progress) {
+  if (!activeMatch) return;
+  const opponentName = activeMatch.opponent_name || "Đối thủ";
+  opponentStatus.hidden = false;
+  opponentStatus.textContent = progress.finished
+    ? `${opponentName} đã hoàn thành lượt với ${progress.score} điểm.`
+    : `${opponentName} · lượt ${progress.round} · ${progress.score} điểm`;
+
+  if (!resultPanel.hidden && !matchResultStatus.hidden) {
+    matchResultStatus.textContent = progress.finished
+      ? `${opponentName} đã kết thúc lượt; đang xác nhận kết quả.`
+      : `Bạn đã xong lượt; ${opponentName} vẫn đang chơi.`;
+  }
+}
+
+function handleMatchFinished(match) {
+  updateMatchmakingControls(match.status);
+  if (!activeMatch || activeMatch.match_id !== match.match_id) {
+    matchmakingStatus.textContent =
+      match.status === "completed" ? "Trận đấu đã kết thúc." : "Trận đấu đã hết hạn.";
+    return;
+  }
+
+  activeMatch.completed = match.status === "completed";
+  matchResultStatus.hidden = false;
+  restartButton.disabled = false;
+  restartButton.textContent = "Chơi đơn lại";
+
+  if (match.status !== "completed") {
+    activeMatch.completed = true;
+    restartButton.disabled = false;
+    restartButton.textContent = "Chơi đơn lại";
+    matchResultStatus.textContent = "Trận đấu đã hết hạn hoặc bị hủy.";
+    resultTitle.textContent = "Trận đấu đã kết thúc";
+    if (resultPanel.hidden) matchmakingStatus.textContent = "Trận đấu đã hết hạn hoặc bị hủy.";
+    if (!gameHasEnded) {
+      gameHasEnded = true;
+      stopTimer();
+      stopMechanics();
+      window.clearInterval(progressBroadcastIntervalId);
+      progressBroadcastIntervalId = undefined;
+      disposeImmersiveScene();
+      playPanel.hidden = true;
+      resultPanel.hidden = false;
+      finalScore.textContent = `${score} điểm`;
+      resultMessage.textContent = "Lượt chơi đã dừng vì trận đấu không còn hoạt động.";
+    }
+    return;
+  }
+
+  const ownScore =
+    match.player_one_id === currentUser?.id
+      ? match.player_one_score
+      : match.player_two_score;
+  const opponentScore =
+    match.player_one_id === currentUser?.id
+      ? match.player_two_score
+      : match.player_one_score;
+  resultTitle.textContent =
+    match.winner_id === currentUser?.id
+      ? "Bạn thắng!"
+      : match.winner_id
+        ? "Đối thủ thắng"
+        : "Trận hòa";
+  finalScore.textContent = `${ownScore} điểm · Đối thủ ${opponentScore} điểm`;
+  resultMessage.textContent = "Hai người đã hoàn thành cùng một bộ câu hỏi.";
+  matchResultStatus.textContent = "Kết quả trận đấu đã được xác nhận.";
+  if (resultPanel.hidden) matchmakingStatus.textContent = `Trận đấu đã kết thúc · ${resultTitle.textContent}`;
+}
+
+function syncOnlineClient(user) {
+  if (!supabase || !user) {
+    onlineClient?.stop();
+    onlineClient = null;
+    updateMatchmakingControls("idle");
+    return;
+  }
+  if (onlineClient?.userId === user.id) return;
+
+  onlineClient?.stop();
+  onlineClient = new MinigameOnline(supabase, user.id, {
+    onOnlinePlayers: renderOnlinePlayers,
+    onQueueStatus: ({ status }) => updateMatchmakingControls(status),
+    onMatchFound: startMatchedGame,
+    onMatchUpdate: handleMatchUpdate,
+    onOpponentProgress: handleOpponentProgress,
+    onMatchFinished: handleMatchFinished,
+    onMatchConnection: (status) => {
+      if (status === "SUBSCRIBED" && activeMatch) {
+        opponentStatus.textContent =
+          `Đã kết nối trực tiếp với ${activeMatch.opponent_name || "đối thủ"}.`;
+      }
+    },
+    onError: (message) => {
+      matchmakingStatus.textContent = message;
+      if (activeMatch && !playPanel.hidden) opponentStatus.textContent = message;
+      if (activeMatch && !resultPanel.hidden) matchResultStatus.textContent = message;
+    },
+  });
+  onlineClient.start();
 }
 
 modeList.addEventListener("click", (event) => {
@@ -963,15 +1247,67 @@ modeList.addEventListener("click", (event) => {
   if (button) startGame(button.dataset.mode);
 });
 
+joinMatchButton.addEventListener("click", async () => {
+  if (!currentUser || !onlineClient) {
+    matchmakingStatus.textContent = "Đăng nhập để tham gia ghép trận.";
+    return;
+  }
+
+  joinMatchButton.disabled = true;
+  matchMode.disabled = true;
+  cancelMatchButton.hidden = true;
+  modeList.querySelectorAll("button").forEach((button) => {
+    button.disabled = true;
+  });
+  matchmakingStatus.textContent = "Đang tham gia hàng chờ…";
+  try {
+    await onlineClient.joinQueue(matchMode.value);
+  } catch (error) {
+    updateMatchmakingControls("idle");
+    matchmakingStatus.textContent = "Không thể tìm trận. Vui lòng thử lại sau.";
+    console.error("Could not join minigame matchmaking queue:", error);
+  }
+});
+
+cancelMatchButton.addEventListener("click", async () => {
+  if (!onlineClient) return;
+  cancelMatchButton.disabled = true;
+  try {
+    await onlineClient.cancelQueue();
+  } catch (error) {
+    matchmakingStatus.textContent = "Không thể hủy tìm trận. Vui lòng thử lại.";
+    console.error("Could not cancel minigame matchmaking:", error);
+  } finally {
+    cancelMatchButton.disabled = false;
+  }
+});
+
 backToModesButton.addEventListener("click", () => {
+  if (activeMatch && !gameHasEnded) {
+    finishGame("Bạn đã rời trận.");
+    return;
+  }
   stopTimer();
   stopMechanics();
+  window.clearInterval(progressBroadcastIntervalId);
+  progressBroadcastIntervalId = undefined;
   disposeImmersiveScene();
   playPanel.hidden = true;
   modeList.hidden = false;
 });
 
-restartButton.addEventListener("click", () => startGame(selectedMode));
+restartButton.addEventListener("click", () => {
+  if (activeMatch && !activeMatch.completed) return;
+  startGame(selectedMode);
+});
+
+backToModesFromResultButton.addEventListener("click", () => {
+  resultPanel.hidden = true;
+  modeList.hidden = false;
+  opponentStatus.hidden = true;
+  if (activeMatch?.completed) activeMatch = null;
+});
+
 leaderboardMode.addEventListener("change", () => void loadLeaderboard());
 
 document.addEventListener("keydown", (event) => {
@@ -1041,6 +1377,7 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
     } else {
       currentUser = data.session?.user ?? null;
       updateAuthStatus();
+      syncOnlineClient(currentUser);
     }
   } catch (error) {
     authStatus.textContent = "Không thể kiểm tra trạng thái đăng nhập.";
@@ -1050,7 +1387,10 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
   supabase.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user ?? null;
     updateAuthStatus();
+    const user = currentUser;
+    window.setTimeout(() => syncOnlineClient(user), 0);
   });
+  window.addEventListener("pagehide", () => onlineClient?.stop(), { once: true });
   await loadLeaderboard();
 } else {
   authStatus.textContent = "Đăng nhập và bảng xếp hạng sẽ khả dụng khi kết nối được cấu hình.";
