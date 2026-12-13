@@ -109,7 +109,7 @@ jobs:
           with open(sys.argv[1], encoding="utf-8", errors="replace") as lint_log:
               output = lint_log.read()
 
-          warnings = len(re.findall(r"\bwarning\b", output, re.IGNORECASE))
+          warnings = len(re.findall(r"\bwarn(?:ing)?\b", output, re.IGNORECASE))
           errors = len(re.findall(r"\berror\b", output, re.IGNORECASE))
           locations = sorted(set(re.findall(
               r"(?:(?:supabase/)?migrations/)?[\w.-]+\.sql(?::\d+)?",
@@ -123,8 +123,8 @@ jobs:
           codes = sorted(set(re.findall(r"\b(?:W|E)\d{3,5}\b", output)))
           diagnostics = []
           for line in output.splitlines():
-              if re.search(r"\b(?:warning|error)\b", line, re.IGNORECASE):
-                  line = re.sub(r"'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"", "[literal]", line)
+              if re.search(r"\b(?:warn(?:ing)?|error)\b", line, re.IGNORECASE):
+                  line = re.sub(r"'[^']{32,}'|\"[^\"]{32,}\"", "[long literal redacted]", line)
                   line = re.sub(
                       r"(?i)\b(?:api[_-]?key|token|password|secret|authorization)\b\s*[:=]\s*\S+",
                       "[credential redacted]",
