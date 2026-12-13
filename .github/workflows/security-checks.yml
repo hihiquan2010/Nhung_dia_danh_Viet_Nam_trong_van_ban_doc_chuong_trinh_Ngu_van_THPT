@@ -121,6 +121,15 @@ jobs:
               re.IGNORECASE,
           )))
           codes = sorted(set(re.findall(r"\b(?:W|E)\d{3,5}\b", output)))
+          rule_names = sorted(set(re.findall(
+              r'"name"\s*:\s*"([a-z0-9_]{1,80})"',
+              output,
+              re.IGNORECASE,
+          )))
+          rule_titles = sorted(set(re.findall(
+              r'"title"\s*:\s*"([^"]{1,160})"',
+              output,
+          )))
           diagnostics = []
           for line in output.splitlines():
               if re.search(r"\b(?:warn(?:ing)?|error)\b", line, re.IGNORECASE):
@@ -142,6 +151,10 @@ jobs:
               print("Schema objects: " + ", ".join(objects[:40]))
           if codes:
               print("Diagnostic codes: " + ", ".join(codes[:30]))
+          if rule_names:
+              print("Lint rules: " + ", ".join(rule_names[:30]))
+          if rule_titles:
+              print("Lint titles: " + ", ".join(rule_titles[:30]))
           for diagnostic in diagnostics[:10]:
               print("Sanitized lint message: " + diagnostic)
           PY
