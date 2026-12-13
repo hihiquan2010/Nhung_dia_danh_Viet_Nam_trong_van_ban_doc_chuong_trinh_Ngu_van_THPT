@@ -84,7 +84,7 @@ begin
 
   insert into public.minigame_presence (user_id, last_seen_at)
   values (v_user_id, now())
-  on conflict (user_id) do update
+  on conflict on constraint minigame_presence_pkey do update
     set last_seen_at = excluded.last_seen_at
     where public.minigame_presence.last_seen_at < now() - interval '10 seconds';
 
@@ -130,19 +130,19 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
 
-  delete from public.minigame_matches
-  where status in ('completed', 'cancelled')
-    and updated_at < now() - interval '30 days';
+  delete from public.minigame_matches as matches
+  where matches.status in ('completed', 'cancelled')
+    and matches.updated_at < now() - interval '30 days';
 
-  update public.minigame_matches
+  update public.minigame_matches as matches
   set status = 'cancelled', updated_at = now()
-  where status = 'waiting'
-    and created_at < now() - interval '2 minutes';
+  where matches.status = 'waiting'
+    and matches.created_at < now() - interval '2 minutes';
 
-  update public.minigame_matches
+  update public.minigame_matches as matches
   set status = 'cancelled', updated_at = now()
-  where status = 'active'
-    and updated_at < now() - interval '30 minutes';
+  where matches.status = 'active'
+    and matches.updated_at < now() - interval '30 minutes';
 
   select matches.* into v_match
   from public.minigame_matches as matches
