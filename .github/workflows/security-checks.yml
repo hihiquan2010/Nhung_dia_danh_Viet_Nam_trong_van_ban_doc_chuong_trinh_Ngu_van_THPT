@@ -130,6 +130,23 @@ jobs:
               r'"title"\s*:\s*"([^"]{1,160})"',
               output,
           )))
+          message_fields = []
+          for field in ("message", "description", "detail", "hint", "code", "rule"):
+              for value in re.findall(
+                  rf'"{field}"\s*:\s*"((?:\\.|[^"\\]){{1,320}})"',
+                  output,
+              ):
+                  value = value.replace("\\n", " ").replace("\\t", " ")
+                  value = re.sub(r"'[^']{32,}'|\"[^\"]{32,}\"", "[long literal redacted]", value)
+                  value = re.sub(
+                      r"(?i)\b(?:api[_-]?key|token|password|secret|authorization)\b\s*[:=]\s*\S+",
+                      "[credential redacted]",
+                      value,
+                  )
+                  value = re.sub(r"\b[A-Za-z0-9_-]{32,}\b", "[opaque value]", value)
+                  value = re.sub(r"\b[\w.+-]+@[\w.-]+\b", "[email]", value)
+                  value = re.sub(r"https?://\S+", "[url]", value)
+                  message_fields.append(f"{field}: {value[:220]}")
           diagnostics = []
           for line in output.splitlines():
               if re.search(r"\b(?:warn(?:ing)?|error)\b", line, re.IGNORECASE):
@@ -155,6 +172,8 @@ jobs:
               print("Lint rules: " + ", ".join(rule_names[:30]))
           if rule_titles:
               print("Lint titles: " + ", ".join(rule_titles[:30]))
+          for field_value in message_fields[:10]:
+              print("Lint finding: " + field_value)
           for diagnostic in diagnostics[:10]:
               print("Sanitized lint message: " + diagnostic)
           PY
