@@ -102,6 +102,34 @@ jobs:
       - name: Lint local database
         run: |
           if ! supabase db lint --local --fail-on warning >"$RUNNER_TEMP/supabase-lint.log" 2>&1; then
+            python3 - "$RUNNER_TEMP/supabase-lint.log" <<'PY'
+          import re
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8", errors="replace") as lint_log:
+              output = lint_log.read()
+
+          warnings = len(re.findall(r"\bwarning\b", output, re.IGNORECASE))
+          errors = len(re.findall(r"\berror\b", output, re.IGNORECASE))
+          locations = sorted(set(re.findall(
+              r"(?:(?:supabase/)?migrations/)?[\w.-]+\.sql(?::\d+)?",
+              output,
+          )))
+          objects = sorted(set(re.findall(
+              r"\b(?:public|auth|realtime)\.[a-z_][a-z0-9_]*",
+              output,
+              re.IGNORECASE,
+          )))
+          codes = sorted(set(re.findall(r"\b(?:W|E)\d{3,5}\b", output)))
+
+          print(f"Lint diagnostic counts: warnings={warnings}, errors={errors}")
+          if locations:
+              print("Migration locations: " + ", ".join(locations[:30]))
+          if objects:
+              print("Schema objects: " + ", ".join(objects[:40]))
+          if codes:
+              print("Diagnostic codes: " + ", ".join(codes[:30]))
+          PY
             echo "::error::Local Supabase database lint failed. Raw output was withheld to avoid exposing key-like values."
             exit 1
           fi
