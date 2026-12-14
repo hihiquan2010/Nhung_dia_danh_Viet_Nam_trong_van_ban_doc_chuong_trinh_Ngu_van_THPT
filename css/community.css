@@ -773,6 +773,7 @@ body[data-view="community"] #owner-panel {
 }
 
 .post-avatar {
+  position: relative;
   display: inline-flex;
   width: 38px;
   height: 38px;
@@ -794,6 +795,51 @@ body[data-view="community"] #owner-panel {
   font-size: 1rem;
   font-weight: 800;
   text-transform: uppercase;
+}
+
+.post-avatar-character {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: linear-gradient(145deg, #f8f2df, #dcebd8);
+  font-size: 1.15rem;
+  text-transform: none;
+}
+
+.post-avatar-character-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border: 1px solid #fffefa;
+  border-radius: 50%;
+  background: #fffefa;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.post-avatar[data-character="character-explorer"] .post-avatar-character {
+  background: linear-gradient(145deg, #e0f1f3, #c1e0e7);
+}
+
+.post-avatar[data-character="character-poet"] .post-avatar-character {
+  background: linear-gradient(145deg, #f4e5ef, #ead3e4);
+}
+
+.post-avatar[data-character="character-bamboo"] .post-avatar-character {
+  background: linear-gradient(145deg, #eff4dc, #d8e6bd);
+}
+
+.post-avatar[data-character="character-lotus"] .post-avatar-character {
+  background: linear-gradient(145deg, #f7e9ef, #efd1df);
+}
+
+.post-avatar[data-character="character-starlight"] .post-avatar-character {
+  background: linear-gradient(145deg, #fff4d2, #f3dfaa);
 }
 
 .post-avatar[data-skin="skin-sage"],

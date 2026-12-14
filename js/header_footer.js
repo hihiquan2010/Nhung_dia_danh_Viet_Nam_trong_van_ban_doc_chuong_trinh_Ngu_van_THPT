@@ -3,7 +3,7 @@ import {
   refreshSiteChromeStylesheet,
   renderSiteFooter,
   renderSiteHeader,
-} from "./site_chrome.js?v=header-route-fix-20261124";
+} from "./site_chrome.js?v=studio-navigation-20261214";
 
 function initHistats() {
   if (!document.getElementById("histats_counter")) return;

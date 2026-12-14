@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Tạo, lưu và chia sẻ trò chơi địa danh trong Studio sáng tạo."
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="stylesheet" href="./css/game.css?v=studio-characters-20261214" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <title>Studio sáng tạo | Dấu Chân Văn Học</title>
+  </head>
+  <body>
+    <header id="header"></header>
+    <main class="game-page">
+      <header class="game-heading">
+        <p class="game-eyebrow">SÁNG TẠO · SƯU TẦM · CHIA SẺ</p>
+        <h1>Studio trò chơi</h1>
+        <p>
+          Tạo đường chạy bằng bộ vật phẩm có sẵn, lưu bản nháp hoặc xuất bản để
+          cộng đồng trải nghiệm. Studio không chạy mã hay ảnh do người dùng tải lên.
+        </p>
+      </header>
+
+      <section id="creator-studio" class="game-card creator-studio" aria-labelledby="studio-title">
+        <div class="section-heading studio-heading">
+          <div>
+            <p class="game-eyebrow">SÁNG TẠO · SƯU TẦM</p>
+            <h2 id="studio-title">Không gian sáng tạo</h2>
+          </div>
+          <a class="game-link" href="./community.html">Xem cộng đồng</a>
+        </div>
+        <p class="studio-intro">
+          Chơi để nhận điểm, đổi khung hồ sơ và nhân vật, rồi tự xếp đường chạy
+          từ các vật phẩm có sẵn. Điểm không thể chuyển, tặng hay mua bán.
+        </p>
+        <p id="studio-auth-status" class="studio-status" aria-live="polite"></p>
+        <div class="studio-wallet">
+          <span>Ví điểm sáng tạo</span>
+          <strong><span id="studio-points">0</span> điểm</strong>
+          <span class="studio-wallet-note">Không chuyển, tặng hoặc mua bán điểm.</span>
+        </div>
+
+        <div class="studio-columns">
+          <section class="studio-subsection" aria-labelledby="skin-shop-title">
+            <div class="studio-subheading">
+              <div>
+                <p class="game-eyebrow">CỬA HÀNG</p>
+                <h3 id="skin-shop-title">Skin hồ sơ</h3>
+              </div>
+              <p>Khung hồ sơ hiện cạnh tên và ảnh đại diện trong cộng đồng.</p>
+            </div>
+            <p id="studio-shop-status" class="studio-status" aria-live="polite"></p>
+            <div id="studio-skin-list" class="studio-skin-list"></div>
+            <h4 id="character-shop-title">Nhân vật</h4>
+            <p>Chọn nhân vật mặc định miễn phí hoặc đổi điểm để sưu tầm thêm.</p>
+            <div id="studio-character-list" class="studio-character-list"></div>
+          </section>
+
+          <section class="studio-subsection" aria-labelledby="creator-editor-title">
+            <div class="studio-subheading">
+              <div>
+                <p class="game-eyebrow">BỘ DỰNG KÉO-THẢ</p>
+                <h3 id="creator-editor-title">Tạo đường chạy</h3>
+              </div>
+              <p>Mỗi lượt cần 3–12 chướng ngại vật.</p>
+            </div>
+            <form id="creator-game-form" class="creator-game-form">
+              <label for="creator-game-title">Tên game</label>
+              <input id="creator-game-title" maxlength="60" minlength="3" required />
+              <label for="creator-game-description">Mô tả ngắn</label>
+              <textarea id="creator-game-description" maxlength="240" minlength="10" rows="2" required></textarea>
+              <label for="creator-game-theme">Bối cảnh</label>
+              <select id="creator-game-theme">
+                <option value="field">Đồng quê</option>
+                <option value="mountain">Núi rừng</option>
+                <option value="river">Sông nước</option>
+                <option value="forest">Rừng xanh</option>
+                <option value="city">Phố cổ</option>
+              </select>
+              <div class="creator-piece-palette" aria-label="Vật phẩm có sẵn">
+                <button type="button" class="creator-piece" data-piece="bamboo">+ Bụi tre</button>
+                <button type="button" class="creator-piece" data-piece="rock">+ Tảng đá</button>
+                <button type="button" class="creator-piece" data-piece="bird">+ Chim bay</button>
+                <button type="button" class="creator-piece" data-piece="tree">+ Cây cổ thụ</button>
+                <button type="button" class="creator-piece" data-piece="lantern">+ Đèn lồng</button>
+              </div>
+              <ol id="creator-piece-sequence" class="creator-piece-sequence" aria-label="Thứ tự chướng ngại vật"></ol>
+              <div id="creator-game-preview" class="creator-game-preview" aria-live="polite"></div>
+              <div class="creator-actions">
+                <button id="creator-save-draft" class="text-button" type="button">Lưu bản nháp</button>
+                <button id="creator-publish" class="game-button" type="submit">Xuất bản game</button>
+                <button id="creator-new-game" class="text-button" type="button" hidden>Tạo game mới</button>
+              </div>
+              <p id="creator-editor-status" class="studio-status" aria-live="polite"></p>
+            </form>
+            <div>
+              <h4>Game của bạn</h4>
+              <div id="creator-my-games" class="creator-game-list"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="creator-public-section" aria-labelledby="creator-public-title">
+          <div class="studio-subheading">
+            <div>
+              <p class="game-eyebrow">CỘNG ĐỒNG SÁNG TẠO</p>
+              <h3 id="creator-public-title">Khám phá game</h3>
+            </div>
+            <p>Người chơi đã xác minh chỉ được tính một lần cho mỗi game.</p>
+          </div>
+          <p id="creator-public-status" class="studio-status" aria-live="polite"></p>
+          <div id="creator-public-games" class="creator-game-list creator-public-games"></div>
+        </section>
+
+        <section id="creator-play-panel" class="creator-play-panel" aria-labelledby="creator-play-title" hidden>
+          <div class="studio-subheading">
+            <div>
+              <p class="game-eyebrow">ĐƯỜNG CHẠY DO CỘNG ĐỒNG TẠO</p>
+              <h3 id="creator-play-title"></h3>
+            </div>
+            <button id="creator-play-close" class="text-button" type="button">Đóng</button>
+          </div>
+          <p id="creator-play-description"></p>
+          <p id="creator-play-progress" class="studio-status" aria-live="polite"></p>
+          <div id="creator-play-scene" class="creator-play-scene"></div>
+          <div class="creator-play-controls">
+            <button id="creator-jump" class="game-button" type="button">Nhảy · Space / ↑</button>
+            <button id="creator-duck" class="game-button secondary-game-button" type="button">Cúi né · ↓</button>
+          </div>
+        </section>
+      </section>
+    </main>
+    <footer id="footer"></footer>
+    <script type="module" src="./js/header_footer.js?v=studio-navigation-20261214"></script>
+    <script type="module" src="./js/studio.js?v=studio-characters-20261214"></script>
+  </body>
+</html>

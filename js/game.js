@@ -13,6 +13,14 @@ const RUNNER_SKIN_IDS = new Set([
   "skin-lotus",
   "skin-gold",
 ]);
+const RUNNER_CHARACTER_IDS = new Set([
+  "character-reader",
+  "character-explorer",
+  "character-poet",
+  "character-bamboo",
+  "character-lotus",
+  "character-starlight",
+]);
 const GAME_MODES = {
   football: {
     name: "Đá bóng luân lưu",
@@ -130,6 +138,7 @@ let supabase = null;
 let currentUser = null;
 let onlineClient = null;
 let equippedSkinId = null;
+let equippedCharacterId = null;
 let studioSessionPromise = null;
 let activeMatch = null;
 let selectedMode = "football";
@@ -772,6 +781,7 @@ function renderScene() {
     runner.alt = "Nhân vật đang chạy";
     runner.draggable = false;
     applyRunnerSkin(runner);
+    applyRunnerCharacter(runner);
     course.append(backdrop, runner, sign);
     setRunnerLandmarkBackdrop(course, location);
     scene.append(course);
@@ -1092,22 +1102,51 @@ function applyRunnerSkin(runner) {
   }
 }
 
+function applyRunnerCharacter(runner) {
+  if (RUNNER_CHARACTER_IDS.has(equippedCharacterId)) {
+    runner.dataset.character = equippedCharacterId;
+  } else {
+    delete runner.dataset.character;
+  }
+}
+
 async function refreshRunnerSkin(user = currentUser) {
   equippedSkinId = null;
+  equippedCharacterId = null;
   if (user && supabase) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("equipped_skin_id")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (error) {
-      console.error("Could not load equipped player skin:", error);
-    } else if (RUNNER_SKIN_IDS.has(data?.equipped_skin_id)) {
-      equippedSkinId = data.equipped_skin_id;
+    let fields = ["equipped_skin_id", "equipped_character_id"];
+    while (fields.length) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select(fields.join(", "))
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!error) {
+        equippedSkinId = RUNNER_SKIN_IDS.has(data?.equipped_skin_id)
+          ? data.equipped_skin_id
+          : null;
+        equippedCharacterId = RUNNER_CHARACTER_IDS.has(data?.equipped_character_id)
+          ? data.equipped_character_id
+          : null;
+        break;
+      }
+      const missingField = fields.find((field) =>
+        error.code === "42703" &&
+        new RegExp(field, "i").test(`${error.message || ""} ${error.details || ""}`),
+      );
+      if (missingField) {
+        fields = fields.filter((field) => field !== missingField);
+        continue;
+      }
+      console.error("Could not load equipped player appearance:", error);
+      break;
     }
   }
   const runner = gameScene.querySelector(".course-runner");
-  if (runner) applyRunnerSkin(runner);
+  if (runner) {
+    applyRunnerSkin(runner);
+    applyRunnerCharacter(runner);
+  }
 }
 
 function finishGame(reason) {
@@ -1598,4 +1637,11 @@ document.addEventListener("studio:skin-equipped", (event) => {
   equippedSkinId = RUNNER_SKIN_IDS.has(skinId) ? skinId : null;
   const runner = gameScene.querySelector(".course-runner");
   if (runner) applyRunnerSkin(runner);
+});
+
+document.addEventListener("studio:character-equipped", (event) => {
+  const characterId = event.detail?.characterId;
+  equippedCharacterId = RUNNER_CHARACTER_IDS.has(characterId) ? characterId : null;
+  const runner = gameScene.querySelector(".course-runner");
+  if (runner) applyRunnerCharacter(runner);
 });
