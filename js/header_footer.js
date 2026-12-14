@@ -3,7 +3,7 @@ import {
   refreshSiteChromeStylesheet,
   renderSiteFooter,
   renderSiteHeader,
-} from "./site_chrome.js?v=studio-nav-sections-20261214";
+} from "./site_chrome.js?v=studio-store-page-20261214";
 
 function initHistats() {
   if (!document.getElementById("histats_counter")) return;

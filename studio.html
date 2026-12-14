@@ -8,7 +8,7 @@
       content="Tạo, lưu và chia sẻ trò chơi địa danh trong Studio sáng tạo."
     />
     <link rel="stylesheet" href="./css/style.css" />
-    <link rel="stylesheet" href="./css/game.css?v=studio-currency-20261214" />
+    <link rel="stylesheet" href="./css/game.css?v=studio-store-page-20261214" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -39,50 +39,10 @@
           <a class="game-link" href="./community.html">Xem cộng đồng</a>
         </div>
         <p class="studio-intro">
-          Chơi để nhận điểm, đổi điểm lấy xu theo tỷ lệ 100:1, mua vật phẩm
-          trong cửa hàng, rồi tự xếp đường chạy từ các vật phẩm có sẵn.
+          Tạo và quản lý đường chạy từ bộ vật phẩm có sẵn; mọi lượt chơi dùng
+          cùng một luật an toàn, không chạy mã hay ảnh do người dùng tải lên.
         </p>
         <p id="studio-auth-status" class="studio-status" aria-live="polite"></p>
-        <div class="studio-wallet">
-          <span>Ví điểm sáng tạo</span>
-          <strong><span id="studio-points">0</span> điểm</strong>
-          <span>Ví cửa hàng</span>
-          <strong><span id="studio-currency">0,00</span> xu</strong>
-          <span class="studio-wallet-note">100 điểm = 1 xu cửa hàng.</span>
-        </div>
-
-        <form id="studio-exchange-form" class="studio-exchange">
-          <label for="studio-exchange-points">Số điểm muốn đổi</label>
-          <input
-            id="studio-exchange-points"
-            type="number"
-            min="1"
-            step="1"
-            value="100"
-            required
-          />
-          <button id="studio-exchange-submit" class="game-button" type="submit">
-            Đổi điểm lấy xu
-          </button>
-          <p id="studio-exchange-status" class="studio-status" aria-live="polite"></p>
-        </form>
-
-        <div class="studio-columns">
-          <section class="studio-subsection" aria-labelledby="skin-shop-title">
-            <div class="studio-subheading">
-              <div>
-                <p class="game-eyebrow">CỬA HÀNG</p>
-                <h3 id="skin-shop-title">Skin hồ sơ</h3>
-              </div>
-              <p>Khung hồ sơ hiện cạnh tên và ảnh đại diện trong cộng đồng.</p>
-            </div>
-            <p id="studio-shop-status" class="studio-status" aria-live="polite"></p>
-            <div id="studio-skin-list" class="studio-skin-list"></div>
-            <h4 id="character-shop-title">Nhân vật</h4>
-            <p>Chọn nhân vật mặc định miễn phí hoặc dùng xu cửa hàng để sưu tầm thêm.</p>
-            <div id="studio-character-list" class="studio-character-list"></div>
-          </section>
-
           <section class="studio-subsection" aria-labelledby="creator-editor-title">
             <div class="studio-subheading">
               <div>
@@ -125,7 +85,6 @@
               <div id="creator-my-games" class="creator-game-list"></div>
             </div>
           </section>
-        </div>
 
         <section class="creator-public-section" aria-labelledby="creator-public-title">
           <div class="studio-subheading">
@@ -158,7 +117,7 @@
       </section>
     </main>
     <footer id="footer"></footer>
-    <script type="module" src="./js/header_footer.js?v=studio-nav-sections-20261214"></script>
-    <script type="module" src="./js/studio.js?v=studio-currency-20261214"></script>
+    <script type="module" src="./js/header_footer.js?v=studio-store-page-20261214"></script>
+    <script type="module" src="./js/studio.js?v=studio-store-page-20261214"></script>
   </body>
 </html>

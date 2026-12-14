@@ -81,23 +81,26 @@ phải được áp dụng riêng lên Supabase production trước khi bật gh
 GitHub Pages chỉ triển khai website, không áp dụng migration; Supabase Realtime
 cần cho phép private channels và tắt quyền truy cập public channel.
 
-### Xưởng game và điểm sáng tạo
+### Studio sáng tạo và cửa hàng
 
 Người chơi đăng nhập bằng email đã xác minh nhận 10 điểm cho một chế độ minigame
-đã hoàn tất (tối đa 3 chế độ/ngày, mỗi chế độ chỉ tính một lần/ngày). Giao diện
-cửa hàng có ví xu riêng; người chơi có thể đổi điểm theo tỷ lệ 100 điểm = 1 xu,
-rồi dùng xu để đổi 5 skin hồ sơ và nhân vật. Mỗi tài khoản có ba nhân vật mặc
-định miễn phí. Điểm và xu không thể chuyển, tặng, mua bán hoặc đổi thành
+đã hoàn tất (tối đa 3 chế độ/ngày, mỗi chế độ chỉ tính một lần/ngày). Người chơi
+có thể đổi điểm theo tỷ lệ 100 điểm = 1 xu, rồi dùng xu để đổi 5 skin hồ sơ và
+nhân vật. Mỗi tài khoản có ba nhân vật mặc định miễn phí. Điểm và xu không thể
+chuyển, tặng, mua bán hoặc đổi thành
 tiền/vật phẩm đời thực. Skin hiện ở avatar cộng đồng và nhân vật trong chế độ
 Vượt ải; nhân vật được chọn xuất hiện trong avatar cộng đồng và đường chạy.
 
-Studio là trang riêng tại [Studio sáng tạo](./studio.html), độc lập với mục
-[Trò chơi](./html/game.html). Người dùng có thể lưu bản nháp hoặc xuất bản
-đường chạy từ 3–12 vật phẩm trong danh sách cho phép và một trong năm bối cảnh
-dựng sẵn. Game không nhận mã, CSS hay ảnh người chơi tải lên. Người chơi khác
-cần email đã xác minh; một người chỉ được tính một lần cho mỗi game. Tác giả
-nhận 25 điểm cho mỗi 10 người chơi duy nhất, không tính chính tác giả, tối đa
-250 điểm mỗi tuần.
+Studio là trang riêng tại [Tạo game](./studio.html), chỉ dùng để tạo và quản lý
+game, độc lập với mục [Trò chơi](./html/game.html). Người dùng có thể lưu bản
+nháp hoặc xuất bản đường chạy từ 3–12 vật phẩm trong danh sách cho phép và một
+trong năm bối cảnh dựng sẵn. Game không nhận mã, CSS hay ảnh người chơi tải lên.
+Người chơi khác cần email đã xác minh; một người chỉ được tính một lần cho mỗi
+game. Tác giả nhận 25 điểm cho mỗi 10 người chơi duy nhất, không tính chính tác
+giả, tối đa 250 điểm mỗi tuần.
+
+Ví điểm, đổi xu, skin và nhân vật nằm riêng tại [Cửa hàng](./store.html) trên
+menu header; các chức năng này không còn nằm trong Studio.
 
 Áp dụng migration
 [`20261213220000_studio_points_and_creator_games.sql`](./supabase/migrations/20261213220000_studio_points_and_creator_games.sql)

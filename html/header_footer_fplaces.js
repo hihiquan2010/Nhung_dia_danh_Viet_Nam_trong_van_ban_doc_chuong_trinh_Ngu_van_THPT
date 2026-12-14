@@ -4,7 +4,7 @@ import {
   refreshSiteChromeStylesheet,
   renderSiteFooter,
   renderSiteHeader,
-} from "../js/site_chrome.js?v=studio-nav-sections-20261214";
+} from "../js/site_chrome.js?v=studio-store-page-20261214";
 
 const assetBasePath = "../";
 

@@ -32,6 +32,7 @@ export function renderSiteHeader(
   const isAccountPage = window.location.pathname.endsWith("/account.html");
   const isCommunityPage = window.location.pathname.endsWith("/community.html");
   const isStudioPage = window.location.pathname.endsWith("/studio.html");
+  const isStorePage = window.location.pathname.endsWith("/store.html");
 
   headerContainer.innerHTML = `
     <div id="top" class="widgetbar site-header">
@@ -52,11 +53,11 @@ export function renderSiteHeader(
             <i class="fa-solid fa-gamepad" aria-hidden="true"></i>
             <span class="icon-text">Trò chơi</span>
           </a>
-          <a href="${assetBasePath}studio.html#creator-editor-title" data-studio-section="creator">
+          <a href="${assetBasePath}studio.html"${isStudioPage ? ' aria-current="page"' : ""}>
             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
             <span class="icon-text">Tạo game</span>
           </a>
-          <a href="${assetBasePath}studio.html#skin-shop-title" data-studio-section="shop">
+          <a href="${assetBasePath}store.html"${isStorePage ? ' aria-current="page"' : ""}>
             <i class="fa-solid fa-store" aria-hidden="true"></i>
             <span class="icon-text">Cửa hàng</span>
           </a>
@@ -83,24 +84,6 @@ export function renderSiteHeader(
     </div>
   `;
 
-  if (isStudioPage) {
-    const updateStudioCurrentPage = () => {
-      const activeSection =
-        window.location.hash === "#skin-shop-title" ? "shop" : "creator";
-      headerContainer
-        .querySelectorAll("[data-studio-section]")
-        .forEach((link) => {
-          if (link.dataset.studioSection === activeSection) {
-            link.setAttribute("aria-current", "page");
-          } else {
-            link.removeAttribute("aria-current");
-          }
-        });
-    };
-
-    updateStudioCurrentPage();
-    window.addEventListener("hashchange", updateStudioCurrentPage);
-  }
 }
 
 export function renderSiteFooter({ includeStats = false } = {}) {
