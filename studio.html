@@ -8,7 +8,7 @@
       content="Tạo, lưu và chia sẻ trò chơi địa danh trong Studio sáng tạo."
     />
     <link rel="stylesheet" href="./css/style.css" />
-    <link rel="stylesheet" href="./css/game.css?v=studio-store-page-20261214" />
+    <link rel="stylesheet" href="./css/game.css?v=studio-characters-20261214" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -39,10 +39,32 @@
           <a class="game-link" href="./community.html">Xem cộng đồng</a>
         </div>
         <p class="studio-intro">
-          Tạo và quản lý đường chạy từ bộ vật phẩm có sẵn; mọi lượt chơi dùng
-          cùng một luật an toàn, không chạy mã hay ảnh do người dùng tải lên.
+          Chơi để nhận điểm, đổi khung hồ sơ và nhân vật, rồi tự xếp đường chạy
+          từ các vật phẩm có sẵn. Điểm không thể chuyển, tặng hay mua bán.
         </p>
         <p id="studio-auth-status" class="studio-status" aria-live="polite"></p>
+        <div class="studio-wallet">
+          <span>Ví điểm sáng tạo</span>
+          <strong><span id="studio-points">0</span> điểm</strong>
+          <span class="studio-wallet-note">Không chuyển, tặng hoặc mua bán điểm.</span>
+        </div>
+
+        <div class="studio-columns">
+          <section class="studio-subsection" aria-labelledby="skin-shop-title">
+            <div class="studio-subheading">
+              <div>
+                <p class="game-eyebrow">CỬA HÀNG</p>
+                <h3 id="skin-shop-title">Skin hồ sơ</h3>
+              </div>
+              <p>Khung hồ sơ hiện cạnh tên và ảnh đại diện trong cộng đồng.</p>
+            </div>
+            <p id="studio-shop-status" class="studio-status" aria-live="polite"></p>
+            <div id="studio-skin-list" class="studio-skin-list"></div>
+            <h4 id="character-shop-title">Nhân vật</h4>
+            <p>Chọn nhân vật mặc định miễn phí hoặc đổi điểm để sưu tầm thêm.</p>
+            <div id="studio-character-list" class="studio-character-list"></div>
+          </section>
+
           <section class="studio-subsection" aria-labelledby="creator-editor-title">
             <div class="studio-subheading">
               <div>
@@ -85,6 +107,7 @@
               <div id="creator-my-games" class="creator-game-list"></div>
             </div>
           </section>
+        </div>
 
         <section class="creator-public-section" aria-labelledby="creator-public-title">
           <div class="studio-subheading">
@@ -117,7 +140,7 @@
       </section>
     </main>
     <footer id="footer"></footer>
-    <script type="module" src="./js/header_footer.js?v=studio-store-page-20261214"></script>
-    <script type="module" src="./js/studio.js?v=studio-store-page-20261214"></script>
+    <script type="module" src="./js/header_footer.js?v=studio-navigation-20261214"></script>
+    <script type="module" src="./js/studio.js?v=studio-characters-20261214"></script>
   </body>
 </html>

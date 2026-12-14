@@ -1080,8 +1080,7 @@ async function awardStudioPoints() {
     const reward = Array.isArray(data) ? data[0] : data;
     if (reward?.points_awarded > 0) {
       pointsRewardStatus.textContent =
-        `+${reward.points_awarded} điểm sáng tạo · Ví hiện có ${reward.wallet_balance} điểm. ` +
-        "Đổi 100 điểm lấy 1 xu trong Cửa hàng.";
+        `+${reward.points_awarded} điểm sáng tạo · Ví hiện có ${reward.wallet_balance} điểm.`;
       document.dispatchEvent(new Event("studio:refresh"));
     } else {
       pointsRewardStatus.textContent =
