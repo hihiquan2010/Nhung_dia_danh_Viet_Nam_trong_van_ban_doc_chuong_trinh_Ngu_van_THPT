@@ -773,13 +773,32 @@ async function signedImageUrl(supabase, path) {
 }
 
 function makeAvatar(profile, className = "post-avatar") {
-  const image = document.createElement("img");
-  image.className = className;
-  image.alt = "";
-  image.loading = "lazy";
-  image.hidden = !profile?.avatar_url;
-  if (profile?.avatar_url) image.src = profile.avatar_url;
-  return image;
+  const frame = document.createElement("span");
+  frame.className = className;
+  frame.setAttribute("aria-hidden", "true");
+  if (
+    ["skin-sage", "skin-river", "skin-sunset", "skin-lotus", "skin-gold"].includes(
+      profile?.equipped_skin_id,
+    )
+  ) {
+    frame.dataset.skin = profile.equipped_skin_id;
+  }
+
+  if (profile?.avatar_url) {
+    const image = document.createElement("img");
+    image.className = "post-avatar-image";
+    image.alt = "";
+    image.loading = "lazy";
+    image.src = profile.avatar_url;
+    frame.append(image);
+  } else {
+    const placeholder = document.createElement("span");
+    placeholder.className = "post-avatar-placeholder";
+    placeholder.textContent = profile?.display_name?.trim().charAt(0) || "•";
+    frame.append(placeholder);
+  }
+
+  return frame;
 }
 
 function appendComments(
@@ -1886,7 +1905,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       }
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("id, display_name, avatar_path")
+        .select("id, display_name, avatar_path, equipped_skin_id")
         .eq("id", profileId)
         .maybeSingle();
       if (profileError || !profile) {
@@ -1896,7 +1915,17 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
         return { postsLoaded: false, commentsError: null };
       }
       publicProfileName.textContent = profile.display_name || "Thành viên";
-      publicProfileAvatar.hidden = !profile.avatar_path;
+      publicProfileAvatar.hidden = false;
+      if (!profile.avatar_path) publicProfileAvatar.removeAttribute("src");
+      if (
+        ["skin-sage", "skin-river", "skin-sunset", "skin-lotus", "skin-gold"].includes(
+          profile.equipped_skin_id,
+        )
+      ) {
+        publicProfileAvatar.dataset.skin = profile.equipped_skin_id;
+      } else {
+        delete publicProfileAvatar.dataset.skin;
+      }
       viewedProfileAvatarPath = profile.avatar_path;
     } else {
       document.getElementById("community-feed-title").textContent = "Bảng tin cộng đồng";
@@ -1905,7 +1934,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     let postsQuery = supabase
       .from("posts")
       .select(
-        "id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(display_name, avatar_path)",
+        "id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(display_name, avatar_path, equipped_skin_id)",
       )
       .eq("status", "approved")
       .order("is_pinned", { ascending: false })
@@ -1938,7 +1967,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       const { data: sharedPost, error } = await supabase
         .from("posts")
         .select(
-          "id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(display_name, avatar_path)",
+          "id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(display_name, avatar_path, equipped_skin_id)",
         )
         .eq("id", sharedPostId)
         .eq("status", "approved")
@@ -1959,7 +1988,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       const { data, error } = await supabase
         .from("post_comments")
         .select(
-          "id, post_id, author_id, content, created_at, profiles(display_name, avatar_path)",
+          "id, post_id, author_id, content, created_at, profiles(display_name, avatar_path, equipped_skin_id)",
         )
         .in("post_id", posts.map((post) => post.id))
         .order("created_at", { ascending: true });

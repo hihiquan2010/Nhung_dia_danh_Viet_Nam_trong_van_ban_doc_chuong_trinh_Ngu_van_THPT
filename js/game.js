@@ -1,12 +1,18 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { menuData } from "./data.js";
 import { MinigameOnline } from "./minigame-online.js";
+import { getSupabaseClient } from "./supabase-client.js";
 
 const SECONDS_PER_QUESTION = 15;
 const POINTS_PER_ANSWER = 100;
 const SPEED_BONUS_PER_SECOND = 5;
 const OBSTACLES_PER_LANDMARK = 5;
+const RUNNER_SKIN_IDS = new Set([
+  "skin-sage",
+  "skin-river",
+  "skin-sunset",
+  "skin-lotus",
+  "skin-gold",
+]);
 const GAME_MODES = {
   football: {
     name: "Đá bóng luân lưu",
@@ -50,6 +56,7 @@ const answerFeedback = document.getElementById("answer-feedback");
 const finalScore = document.getElementById("final-score");
 const resultMessage = document.getElementById("result-message");
 const submissionStatus = document.getElementById("submission-status");
+const pointsRewardStatus = document.getElementById("points-reward-status");
 const authStatus = document.getElementById("auth-status");
 const leaderboardMode = document.getElementById("leaderboard-mode");
 const leaderboardStatus = document.getElementById("leaderboard-status");
@@ -122,6 +129,8 @@ const workQuestions = menuData.flatMap((grade) =>
 let supabase = null;
 let currentUser = null;
 let onlineClient = null;
+let equippedSkinId = null;
+let studioSessionPromise = null;
 let activeMatch = null;
 let selectedMode = "football";
 let questions = [];
@@ -762,6 +771,7 @@ function renderScene() {
     runner.src = "/html/minigame-runner.svg";
     runner.alt = "Nhân vật đang chạy";
     runner.draggable = false;
+    applyRunnerSkin(runner);
     course.append(backdrop, runner, sign);
     setRunnerLandmarkBackdrop(course, location);
     scene.append(course);
@@ -1037,6 +1047,69 @@ async function saveScore() {
   if (leaderboardMode.value === selectedMode) await loadLeaderboard();
 }
 
+async function awardStudioPoints() {
+  pointsRewardStatus.textContent = "";
+  if (!currentUser || !supabase) {
+    pointsRewardStatus.textContent =
+      "Đăng nhập bằng email đã xác minh để nhận điểm đổi skin.";
+    return;
+  }
+
+  try {
+    const sessionId = await studioSessionPromise;
+    if (!sessionId) {
+      pointsRewardStatus.textContent =
+        "Không thể xác nhận phiên chơi để nhận điểm. Hãy thử bắt đầu lượt mới.";
+      return;
+    }
+    const { data, error } = await supabase.rpc("claim_minigame_reward", {
+      p_session_id: sessionId,
+    });
+    if (error) throw error;
+
+    const reward = Array.isArray(data) ? data[0] : data;
+    if (reward?.points_awarded > 0) {
+      pointsRewardStatus.textContent =
+        `+${reward.points_awarded} điểm sáng tạo · Ví hiện có ${reward.wallet_balance} điểm.`;
+      document.dispatchEvent(new Event("studio:refresh"));
+    } else {
+      pointsRewardStatus.textContent =
+        "Chế độ này đã nhận thưởng hôm nay hoặc bạn đã dùng hết 3 lượt thưởng trong ngày.";
+    }
+  } catch (error) {
+    pointsRewardStatus.textContent = error.message?.includes("minigame_session_invalid")
+      ? "Lượt cần kéo dài ít nhất 20 giây để nhận điểm."
+      : "Chưa nhận được điểm thưởng. Hãy xác minh email hoặc thử lại sau.";
+    console.error("Could not claim studio points:", error);
+  }
+}
+
+function applyRunnerSkin(runner) {
+  if (equippedSkinId && RUNNER_SKIN_IDS.has(equippedSkinId)) {
+    runner.dataset.skin = equippedSkinId;
+  } else {
+    delete runner.dataset.skin;
+  }
+}
+
+async function refreshRunnerSkin(user = currentUser) {
+  equippedSkinId = null;
+  if (user && supabase) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("equipped_skin_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) {
+      console.error("Could not load equipped player skin:", error);
+    } else if (RUNNER_SKIN_IDS.has(data?.equipped_skin_id)) {
+      equippedSkinId = data.equipped_skin_id;
+    }
+  }
+  const runner = gameScene.querySelector(".course-runner");
+  if (runner) applyRunnerSkin(runner);
+}
+
 function finishGame(reason) {
   if (gameHasEnded) return;
   gameHasEnded = true;
@@ -1054,6 +1127,7 @@ function finishGame(reason) {
       ? `Bạn đã chạy được ${score} điểm. ${reason}`
       : `Bạn đã vượt qua ${Math.max(0, roundNumber - 1)} lượt. ${reason}`;
   submissionStatus.textContent = "";
+  pointsRewardStatus.textContent = "";
   if (activeMatch) {
     matchResultStatus.hidden = false;
     matchResultStatus.textContent = "Bạn đã kết thúc lượt; đang chờ đối thủ hoàn thành.";
@@ -1073,6 +1147,7 @@ function finishGame(reason) {
     restartButton.disabled = false;
     restartButton.textContent = "Chơi lại";
     void saveScore();
+    void awardStudioPoints();
   }
 }
 
@@ -1082,6 +1157,7 @@ function startGame(mode = selectedMode, match = null) {
   stopMechanics();
   window.clearInterval(progressBroadcastIntervalId);
   progressBroadcastIntervalId = undefined;
+  pointsRewardStatus.textContent = "";
   if (!match && onlineClient) {
     void onlineClient.cancelQueue().catch((error) => {
       console.error("Could not leave minigame matchmaking queue:", error);
@@ -1096,6 +1172,18 @@ function startGame(mode = selectedMode, match = null) {
   selectedMode = mode;
   gameHasEnded = false;
   activeMatch = match;
+  studioSessionPromise = !activeMatch && currentUser && supabase
+    ? supabase
+        .rpc("start_minigame_session", { p_game_id: selectedMode })
+        .then(({ data, error }) => {
+          if (error) throw error;
+          return data;
+        })
+        .catch((error) => {
+          console.error("Could not start studio points session:", error);
+          return null;
+        })
+    : null;
   matchRandom = null;
   runnerRandom = Math.random;
   if (activeMatch) {
@@ -1409,7 +1497,12 @@ backToModesFromResultButton.addEventListener("click", () => {
 leaderboardMode.addEventListener("change", () => void loadLeaderboard());
 
 document.addEventListener("keydown", (event) => {
-  if (playPanel.hidden || answered || event.target instanceof HTMLInputElement) return;
+  if (
+    playPanel.hidden ||
+    !document.getElementById("creator-play-panel").hidden ||
+    answered ||
+    event.target instanceof HTMLInputElement
+  ) return;
 
   if (selectedMode === "football" && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
     event.preventDefault();
@@ -1465,8 +1558,9 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-if (SUPABASE_URL && SUPABASE_ANON_KEY) {
-  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+supabase = getSupabaseClient();
+
+if (supabase) {
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) {
@@ -1476,6 +1570,7 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
       currentUser = data.session?.user ?? null;
       updateAuthStatus();
       syncOnlineClient(currentUser);
+      void refreshRunnerSkin(currentUser);
     }
   } catch (error) {
     authStatus.textContent = "Không thể kiểm tra trạng thái đăng nhập.";
@@ -1486,7 +1581,10 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
     currentUser = session?.user ?? null;
     updateAuthStatus();
     const user = currentUser;
-    window.setTimeout(() => syncOnlineClient(user), 0);
+    window.setTimeout(() => {
+      syncOnlineClient(user);
+      void refreshRunnerSkin(user);
+    }, 0);
   });
   window.addEventListener("pagehide", () => onlineClient?.stop(), { once: true });
   await loadLeaderboard();
@@ -1494,3 +1592,10 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
   authStatus.textContent = "Đăng nhập và bảng xếp hạng sẽ khả dụng khi kết nối được cấu hình.";
   await loadLeaderboard();
 }
+
+document.addEventListener("studio:skin-equipped", (event) => {
+  const skinId = event.detail?.skinId;
+  equippedSkinId = RUNNER_SKIN_IDS.has(skinId) ? skinId : null;
+  const runner = gameScene.querySelector(".course-runner");
+  if (runner) applyRunnerSkin(runner);
+});
