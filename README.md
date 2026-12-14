@@ -85,21 +85,30 @@ cần cho phép private channels và tắt quyền truy cập public channel.
 
 Người chơi đăng nhập bằng email đã xác minh nhận 10 điểm cho một chế độ minigame
 đã hoàn tất (tối đa 3 chế độ/ngày, mỗi chế độ chỉ tính một lần/ngày). Giao diện
-cửa hàng dùng ví điểm riêng để đổi 5 skin cố định; điểm không thể chuyển, tặng,
-mua bán hoặc đổi thành tiền/vật phẩm đời thực. Skin hiện ở avatar cộng đồng và
-nhân vật trong chế độ Vượt ải.
+cửa hàng có ví xu riêng; người chơi có thể đổi điểm theo tỷ lệ 100 điểm = 1 xu,
+rồi dùng xu để đổi 5 skin hồ sơ và nhân vật. Mỗi tài khoản có ba nhân vật mặc
+định miễn phí. Điểm và xu không thể chuyển, tặng, mua bán hoặc đổi thành
+tiền/vật phẩm đời thực. Skin hiện ở avatar cộng đồng và nhân vật trong chế độ
+Vượt ải; nhân vật được chọn xuất hiện trong avatar cộng đồng và đường chạy.
 
-Xưởng game cho phép lưu bản nháp hoặc xuất bản đường chạy từ 3–12 vật phẩm trong
-danh sách cho phép và một trong năm bối cảnh dựng sẵn. Game không nhận mã, CSS
-hay ảnh người chơi tải lên. Người chơi khác cần email đã xác minh; một người chỉ
-được tính một lần cho mỗi game. Tác giả nhận 25 điểm cho mỗi 10 người chơi duy
-nhất, không tính chính tác giả, tối đa 250 điểm mỗi tuần.
+Studio là trang riêng tại [Studio sáng tạo](./studio.html), độc lập với mục
+[Trò chơi](./html/game.html). Người dùng có thể lưu bản nháp hoặc xuất bản
+đường chạy từ 3–12 vật phẩm trong danh sách cho phép và một trong năm bối cảnh
+dựng sẵn. Game không nhận mã, CSS hay ảnh người chơi tải lên. Người chơi khác
+cần email đã xác minh; một người chỉ được tính một lần cho mỗi game. Tác giả
+nhận 25 điểm cho mỗi 10 người chơi duy nhất, không tính chính tác giả, tối đa
+250 điểm mỗi tuần.
 
 Áp dụng migration
 [`20261213220000_studio_points_and_creator_games.sql`](./supabase/migrations/20261213220000_studio_points_and_creator_games.sql)
-trên Supabase trước khi triển khai giao diện xưởng game. GitHub Pages không thực
-thi migration. RPC giới hạn thời gian và số lượt, nhưng tương tác minigame diễn
-ra trên trình duyệt nên không thể xem điểm game là bằng chứng chống bot tuyệt đối.
+và tiếp theo
+[`20261214215002_studio_character_selection.sql`](./supabase/migrations/20261214215002_studio_character_selection.sql)
+và
+[`20261214230000_studio_currency_exchange.sql`](./supabase/migrations/20261214230000_studio_currency_exchange.sql)
+trên Supabase trước khi dùng đầy đủ cửa hàng xu. Giá cửa hàng được quy đổi theo
+tỷ lệ 100 điểm = 1 xu. GitHub Pages không thực thi migration. RPC giới hạn thời
+gian và số lượt, nhưng tương tác minigame diễn ra trên trình duyệt nên không thể
+xem điểm game là bằng chứng chống bot tuyệt đối.
 
 ### Vai trò cộng đồng
 

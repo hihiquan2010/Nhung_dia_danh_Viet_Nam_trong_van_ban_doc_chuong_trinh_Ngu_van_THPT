@@ -772,6 +772,25 @@ async function signedImageUrl(supabase, path) {
   return url;
 }
 
+const CHARACTER_GLYPHS = {
+  "character-reader": "📖",
+  "character-explorer": "🧭",
+  "character-poet": "✒️",
+  "character-bamboo": "🎋",
+  "character-lotus": "🪷",
+  "character-starlight": "✨",
+};
+const PROFILE_FIELDS = "display_name, avatar_path";
+const PROFILE_COSMETIC_FIELDS =
+  "display_name, avatar_path, equipped_skin_id, equipped_character_id";
+
+function isMissingProfileCosmeticColumn(error) {
+  return error?.code === "42703" &&
+    /equipped_(?:skin|character)_id/i.test(
+      `${error.message || ""} ${error.details || ""} ${error.hint || ""}`,
+    );
+}
+
 function makeAvatar(profile, className = "post-avatar") {
   const frame = document.createElement("span");
   frame.className = className;
@@ -783,6 +802,8 @@ function makeAvatar(profile, className = "post-avatar") {
   ) {
     frame.dataset.skin = profile.equipped_skin_id;
   }
+  const characterGlyph = CHARACTER_GLYPHS[profile?.equipped_character_id];
+  if (characterGlyph) frame.dataset.character = profile.equipped_character_id;
 
   if (profile?.avatar_url) {
     const image = document.createElement("img");
@@ -791,10 +812,19 @@ function makeAvatar(profile, className = "post-avatar") {
     image.loading = "lazy";
     image.src = profile.avatar_url;
     frame.append(image);
+    if (characterGlyph) {
+      const characterBadge = document.createElement("span");
+      characterBadge.className = "post-avatar-character-badge";
+      characterBadge.textContent = characterGlyph;
+      frame.append(characterBadge);
+    }
   } else {
     const placeholder = document.createElement("span");
-    placeholder.className = "post-avatar-placeholder";
-    placeholder.textContent = profile?.display_name?.trim().charAt(0) || "•";
+    placeholder.className = characterGlyph
+      ? "post-avatar-placeholder post-avatar-character"
+      : "post-avatar-placeholder";
+    placeholder.textContent =
+      characterGlyph || profile?.display_name?.trim().charAt(0) || "•";
     frame.append(placeholder);
   }
 
@@ -1903,11 +1933,20 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
         postsList.replaceChildren();
         return { postsLoaded: false, commentsError: null };
       }
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("id, display_name, avatar_path, equipped_skin_id")
-        .eq("id", profileId)
-        .maybeSingle();
+      const loadProfile = (includeCosmetics) =>
+        supabase
+          .from("profiles")
+          .select(
+            includeCosmetics
+              ? `id, ${PROFILE_COSMETIC_FIELDS}`
+              : `id, ${PROFILE_FIELDS}`,
+          )
+          .eq("id", profileId)
+          .maybeSingle();
+      let { data: profile, error: profileError } = await loadProfile(true);
+      if (isMissingProfileCosmeticColumn(profileError)) {
+        ({ data: profile, error: profileError } = await loadProfile(false));
+      }
       if (profileError || !profile) {
         if (profileError) showFailure(profileError, "Tải hồ sơ", "Hãy tải lại trang sau ít phút.");
         publicProfileName.textContent = "Không tìm thấy hồ sơ.";
@@ -1926,21 +1965,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       } else {
         delete publicProfileAvatar.dataset.skin;
       }
+      if (CHARACTER_GLYPHS[profile.equipped_character_id]) {
+        publicProfileAvatar.dataset.character = profile.equipped_character_id;
+      } else {
+        delete publicProfileAvatar.dataset.character;
+      }
       viewedProfileAvatarPath = profile.avatar_path;
     } else {
       document.getElementById("community-feed-title").textContent = "Bảng tin cộng đồng";
     }
 
-    let postsQuery = supabase
-      .from("posts")
-      .select(
-        "id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(display_name, avatar_path, equipped_skin_id)",
-      )
-      .eq("status", "approved")
-      .order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (isProfilePage) postsQuery = postsQuery.eq("author_id", profileId);
     const tagFilter = searchParams.get("tag");
     activeTagFilter.hidden = !tagFilter || isProfilePage;
     activeTagFilter.replaceChildren();
@@ -1950,9 +1984,29 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       clearTagFilter.href = "?#community-feed";
       clearTagFilter.textContent = "Xóa bộ lọc";
       activeTagFilter.append(clearTagFilter);
-      postsQuery = postsQuery.contains("location_tags", [tagFilter]);
     }
-    const { data: posts, error: postsError } = await postsQuery;
+    const loadPosts = (includeCosmetics) => {
+      let query = supabase
+        .from("posts")
+        .select(
+          `id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(${includeCosmetics ? PROFILE_COSMETIC_FIELDS : PROFILE_FIELDS})`,
+        )
+        .eq("status", "approved")
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (isProfilePage) query = query.eq("author_id", profileId);
+      if (tagFilter && !isProfilePage) {
+        query = query.contains("location_tags", [tagFilter]);
+      }
+      return query;
+    };
+    let { data: posts, error: postsError } = await loadPosts(true);
+    let includeCosmetics = true;
+    if (isMissingProfileCosmeticColumn(postsError)) {
+      includeCosmetics = false;
+      ({ data: posts, error: postsError } = await loadPosts(false));
+    }
 
     if (postsError) {
       showFailure(postsError, "Tải bài đăng", "Hãy kiểm tra kết nối rồi thử tải lại.");
@@ -1964,14 +2018,19 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sharedPostId) &&
       !posts.some((post) => post.id === sharedPostId)
     ) {
-      const { data: sharedPost, error } = await supabase
-        .from("posts")
-        .select(
-          "id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(display_name, avatar_path, equipped_skin_id)",
-        )
-        .eq("id", sharedPostId)
-        .eq("status", "approved")
-        .maybeSingle();
+      const loadSharedPost = (withCosmetics) =>
+        supabase
+          .from("posts")
+          .select(
+            `id, author_id, title, literary_work, analysis, image_path, image_paths, video_paths, location_tags, image_ratio, is_pinned, created_at, profiles(${withCosmetics ? PROFILE_COSMETIC_FIELDS : PROFILE_FIELDS})`,
+          )
+          .eq("id", sharedPostId)
+          .eq("status", "approved")
+          .maybeSingle();
+      let { data: sharedPost, error } = await loadSharedPost(includeCosmetics);
+      if (isMissingProfileCosmeticColumn(error) && includeCosmetics) {
+        ({ data: sharedPost, error } = await loadSharedPost(false));
+      }
       if (error) {
         sharedPostLoadError = error;
       } else if (sharedPost) {
@@ -1985,13 +2044,18 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     let comments = [];
     let commentsError = null;
     if (posts.length) {
-      const { data, error } = await supabase
-        .from("post_comments")
-        .select(
-          "id, post_id, author_id, content, created_at, profiles(display_name, avatar_path, equipped_skin_id)",
-        )
-        .in("post_id", posts.map((post) => post.id))
-        .order("created_at", { ascending: true });
+      const loadComments = (withCosmetics) =>
+        supabase
+          .from("post_comments")
+          .select(
+            `id, post_id, author_id, content, created_at, profiles(${withCosmetics ? PROFILE_COSMETIC_FIELDS : PROFILE_FIELDS})`,
+          )
+          .in("post_id", posts.map((post) => post.id))
+          .order("created_at", { ascending: true });
+      let { data, error } = await loadComments(includeCosmetics);
+      if (isMissingProfileCosmeticColumn(error) && includeCosmetics) {
+        ({ data, error } = await loadComments(false));
+      }
 
       commentsError = error;
       comments = data || [];

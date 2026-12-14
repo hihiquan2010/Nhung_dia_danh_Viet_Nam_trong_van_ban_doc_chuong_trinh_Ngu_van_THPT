@@ -32,7 +32,7 @@ function rewritePlacePagePaths(body) {
   return body
     .replace(
       /src=["']\.\/header_footer_fplaces\.js["']/gi,
-      'src="/html/header_footer_fplaces.js?v=place-links-20261123"',
+      'src="/html/header_footer_fplaces.js?v=studio-nav-sections-20261214"',
     )
     .replace(
       /(href|src)=["']\.\.\/([^"'#]+)["']/gi,
