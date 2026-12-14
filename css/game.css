@@ -1417,6 +1417,10 @@
   font-size: 0.88rem;
 }
 
+.studio-store {
+  margin-top: 24px;
+}
+
 .studio-columns {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);

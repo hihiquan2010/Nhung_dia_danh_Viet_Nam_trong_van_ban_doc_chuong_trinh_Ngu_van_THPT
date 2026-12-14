@@ -32,6 +32,7 @@ export function renderSiteHeader(
   const isAccountPage = window.location.pathname.endsWith("/account.html");
   const isCommunityPage = window.location.pathname.endsWith("/community.html");
   const isStudioPage = window.location.pathname.endsWith("/studio.html");
+  const isStorePage = window.location.pathname.endsWith("/store.html");
 
   headerContainer.innerHTML = `
     <div id="top" class="widgetbar site-header">
@@ -54,7 +55,11 @@ export function renderSiteHeader(
           </a>
           <a href="${assetBasePath}studio.html"${isStudioPage ? ' aria-current="page"' : ""}>
             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-            <span class="icon-text">Studio</span>
+            <span class="icon-text">Tạo game</span>
+          </a>
+          <a href="${assetBasePath}store.html"${isStorePage ? ' aria-current="page"' : ""}>
+            <i class="fa-solid fa-store" aria-hidden="true"></i>
+            <span class="icon-text">Cửa hàng</span>
           </a>
           <a href="${assetBasePath}account.html"${isAccountPage ? ' aria-current="page"' : ""}>
             <i class="fa-regular fa-user" aria-hidden="true"></i>

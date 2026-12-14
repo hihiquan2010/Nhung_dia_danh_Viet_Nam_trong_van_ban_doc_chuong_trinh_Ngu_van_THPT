@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Đổi điểm thành xu và mua skin, nhân vật trong cửa hàng Dấu Chân Văn Học."
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="stylesheet" href="./css/game.css?v=studio-store-page-20261214" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <title>Cửa hàng | Dấu Chân Văn Học</title>
+  </head>
+  <body>
+    <header id="header"></header>
+    <main class="game-page">
+      <header class="game-heading">
+        <p class="game-eyebrow">ĐIỂM SÁNG TẠO · SƯU TẦM</p>
+        <h1>Cửa hàng sáng tạo</h1>
+        <p>
+          Đổi điểm nhận được khi chơi thành xu cửa hàng theo tỷ lệ
+          100 điểm = 1 xu, rồi dùng xu để mua skin và nhân vật.
+        </p>
+      </header>
+
+      <section class="game-card studio-store" aria-labelledby="store-title">
+        <div class="section-heading studio-heading">
+          <div>
+            <p class="game-eyebrow">VÍ CỦA BẠN</p>
+            <h2 id="store-title">Điểm và xu cửa hàng</h2>
+          </div>
+          <a class="game-link" href="./studio.html">Tạo game</a>
+        </div>
+        <p id="studio-auth-status" class="studio-status" aria-live="polite"></p>
+        <div class="studio-wallet">
+          <span>Điểm sáng tạo</span>
+          <strong><span id="studio-points">0</span> điểm</strong>
+          <span>Ví cửa hàng</span>
+          <strong><span id="studio-currency">0,00</span> xu</strong>
+          <span class="studio-wallet-note">100 điểm = 1 xu cửa hàng.</span>
+        </div>
+
+        <form id="studio-exchange-form" class="studio-exchange">
+          <label for="studio-exchange-points">Số điểm muốn đổi</label>
+          <input
+            id="studio-exchange-points"
+            type="number"
+            min="1"
+            step="1"
+            value="100"
+            required
+          />
+          <button id="studio-exchange-submit" class="game-button" type="submit">
+            Đổi điểm lấy xu
+          </button>
+          <p id="studio-exchange-status" class="studio-status" aria-live="polite"></p>
+        </form>
+
+        <div class="studio-columns">
+          <section class="studio-subsection" aria-labelledby="skin-shop-title">
+            <div class="studio-subheading">
+              <div>
+                <p class="game-eyebrow">CỬA HÀNG</p>
+                <h3 id="skin-shop-title">Skin hồ sơ</h3>
+              </div>
+              <p>Khung hồ sơ hiện cạnh tên và ảnh đại diện trong cộng đồng.</p>
+            </div>
+            <p id="studio-shop-status" class="studio-status" aria-live="polite"></p>
+            <div id="studio-skin-list" class="studio-skin-list"></div>
+            <h4 id="character-shop-title">Nhân vật</h4>
+            <p>Chọn nhân vật mặc định miễn phí hoặc dùng xu cửa hàng để sưu tầm thêm.</p>
+            <div id="studio-character-list" class="studio-character-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <footer id="footer"></footer>
+    <script type="module" src="./js/header_footer.js?v=studio-store-page-20261214"></script>
+    <script type="module" src="./js/store.js?v=studio-store-page-20261214"></script>
+  </body>
+</html>
