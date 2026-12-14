@@ -931,26 +931,47 @@
   transform-origin: center bottom;
   pointer-events: none;
   user-select: none;
+  filter: hue-rotate(var(--character-hue, 0deg)) drop-shadow(var(--runner-glow, 0 0 0 transparent));
 }
 
 .course-runner[data-skin="skin-sage"] {
-  filter: drop-shadow(0 0 7px #80a878);
+  --runner-glow: 0 0 7px #80a878;
 }
 
 .course-runner[data-skin="skin-river"] {
-  filter: drop-shadow(0 0 7px #62b5d1);
+  --runner-glow: 0 0 7px #62b5d1;
 }
 
 .course-runner[data-skin="skin-sunset"] {
-  filter: drop-shadow(0 0 7px #e58b60);
+  --runner-glow: 0 0 7px #e58b60;
 }
 
 .course-runner[data-skin="skin-lotus"] {
-  filter: drop-shadow(0 0 7px #cd81ad);
+  --runner-glow: 0 0 7px #cd81ad;
 }
 
 .course-runner[data-skin="skin-gold"] {
-  filter: drop-shadow(0 0 7px #dfbd55);
+  --runner-glow: 0 0 7px #dfbd55;
+}
+
+.course-runner[data-character="character-explorer"] {
+  --character-hue: 155deg;
+}
+
+.course-runner[data-character="character-poet"] {
+  --character-hue: 275deg;
+}
+
+.course-runner[data-character="character-bamboo"] {
+  --character-hue: 75deg;
+}
+
+.course-runner[data-character="character-lotus"] {
+  --character-hue: 320deg;
+}
+
+.course-runner[data-character="character-starlight"] {
+  --character-hue: 35deg;
 }
 
 .course-runner.runner-running {
@@ -1433,6 +1454,7 @@
 }
 
 .studio-skin-list,
+.studio-character-list,
 .creator-game-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1440,6 +1462,7 @@
 }
 
 .studio-skin-card,
+.studio-character-card,
 .creator-game-card {
   display: grid;
   align-content: start;
@@ -1452,6 +1475,7 @@
 }
 
 .studio-skin-card p,
+.studio-character-card p,
 .creator-game-card p {
   margin: 0;
   font-size: 0.88rem;
@@ -1474,6 +1498,41 @@
   color: #2c4c3b;
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+.studio-character-list {
+  margin: 10px 0 18px;
+}
+
+.studio-character-portrait {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid #dfe6d9;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f8f2df, #dcebd8);
+  font-size: 1.55rem;
+}
+
+.studio-character-portrait[data-character="character-explorer"] {
+  background: linear-gradient(145deg, #e0f1f3, #c1e0e7);
+}
+
+.studio-character-portrait[data-character="character-poet"] {
+  background: linear-gradient(145deg, #f4e5ef, #ead3e4);
+}
+
+.studio-character-portrait[data-character="character-bamboo"] {
+  background: linear-gradient(145deg, #eff4dc, #d8e6bd);
+}
+
+.studio-character-portrait[data-character="character-lotus"] {
+  background: linear-gradient(145deg, #f7e9ef, #efd1df);
+}
+
+.studio-character-portrait[data-character="character-starlight"] {
+  background: linear-gradient(145deg, #fff4d2, #f3dfaa);
 }
 
 .creator-game-form {
