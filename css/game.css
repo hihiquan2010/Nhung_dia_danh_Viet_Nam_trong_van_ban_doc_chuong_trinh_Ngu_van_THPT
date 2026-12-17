@@ -10,6 +10,98 @@
   display: none !important;
 }
 
+.character-section {
+  margin-bottom: 24px;
+}
+
+.world-character-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.world-character-card {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 92px;
+  padding: 14px;
+  border: 1px solid #dfe4d9;
+  border-radius: 16px;
+  background: #fffdf8;
+  color: #29352e;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.world-character-card:hover,
+.world-character-card.is-selected {
+  transform: translateY(-2px);
+  border-color: #789179;
+  box-shadow: 0 12px 24px rgba(48, 78, 58, 0.12);
+}
+
+.world-character-card.is-selected {
+  background: #edf4e8;
+}
+
+.world-character-avatar {
+  grid-row: 1 / 3;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.7rem;
+}
+
+.world-avatar-reader {
+  background: #dce8d4;
+}
+
+.world-avatar-explorer {
+  background: #d7e8e8;
+}
+
+.world-avatar-poet {
+  background: #eadbe1;
+}
+
+.world-character-name {
+  align-self: end;
+  font-weight: 800;
+}
+
+.world-character-description {
+  align-self: start;
+  color: #687269;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.world-launch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 0 24px;
+  padding: 22px;
+  border: 1px solid #cedbd0;
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(231, 239, 222, 0.96), rgba(250, 247, 238, 0.96)),
+    #f4f7ef;
+}
+
+.world-launch h2,
+.world-launch p {
+  margin-top: 0;
+}
+
 .game-heading {
   max-width: 720px;
   margin: 0 auto 34px;
@@ -1312,6 +1404,15 @@
 
   .mode-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .world-character-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .world-launch {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .mode-card {
