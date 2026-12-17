@@ -315,6 +315,22 @@ body.world-open {
   letter-spacing: .08em;
 }
 
+.world-location-card {
+  color: #fff;
+  text-decoration: none;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.world-location-card:hover {
+  background: rgba(33, 71, 55, .92);
+  transform: translateY(-2px);
+}
+
+.world-location-card small {
+  margin-top: 4px;
+  color: #f1d99b;
+}
+
 .world-controls {
   position: absolute;
   right: 18px;

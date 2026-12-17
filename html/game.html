@@ -61,7 +61,7 @@
         <div>
           <p class="game-eyebrow">BẢN ĐỒ THẾ GIỚI</p>
           <h2 id="world-title">Miền đất trong trang văn</h2>
-          <p>Di chuyển bằng phím W A S D hoặc các mũi tên. Dùng chuột để xoay góc nhìn.</p>
+          <p>Di chuyển bằng W A S D hoặc mũi tên. Kéo chuột sang trái/phải để xoay camera 360°; kéo lên/xuống để đổi độ cao.</p>
         </div>
         <button id="enter-world-button" class="game-button" type="button">
           <i class="fa-solid fa-compass" aria-hidden="true"></i> Bắt đầu khám phá
@@ -199,10 +199,11 @@
         <ol id="world-leaderboard-list" class="world-leaderboard-list"></ol>
       </aside>
 
-      <div class="world-location-card" aria-live="polite">
+      <a id="world-location-link" class="world-location-card" href="../index.html" aria-live="polite">
         <span class="world-location-label">Vị trí hiện tại</span>
         <strong id="world-location-name">Cổng văn học</strong>
-      </div>
+        <small id="world-location-action">Khám phá bản đồ</small>
+      </a>
 
       <div class="world-controls" aria-label="Điều khiển di chuyển">
         <div class="world-dpad">

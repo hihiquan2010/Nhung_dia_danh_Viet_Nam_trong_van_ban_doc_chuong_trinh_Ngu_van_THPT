@@ -217,7 +217,7 @@ function addBasketballCourt(scene) {
   }
 }
 
-function buildWorld(scene, mode) {
+function buildWorld(scene, mode, landmarkData = []) {
   const skyColors = {
     world: 0xc8ddd2,
     football: 0xb4d0d5,
@@ -274,20 +274,42 @@ function buildWorld(scene, mode) {
       scene.add(hill);
     }
 
-    const landmarks = [
-      ["Châu thổ sông Hồng", -16, -15],
-      ["Huế", 16, -12],
-      ["Sông Hương", 18, 10],
-      ["Miền Trung", -12, 12],
-      ["Việt Bắc", 0, -22],
-    ];
-    landmarks.forEach(([name, x, z], index) => {
-      addCylinder(scene, 1.15, 2.8, [x, 1.4, z], material(index % 2 ? 0x9a7348 : 0x4f7566));
-      addCylinder(scene, 1.7, 0.34, [x, 3.05, z], material(index % 2 ? 0x5a3d2b : 0xd1bd87), 20);
-      addBox(scene, [2.8, 0.22, 2.8], [x, 3.28, z], material(0xe6d6a7), false);
-      const label = addLabel(scene, name, 3.2, 0.62);
-      label.position.set(x, 4.55, z);
-      label.lookAt(0, 4.55, 12);
+    const worldLandmarks = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    landmarkData.slice(0, 88).forEach((landmark, index) => {
+      const normalized = landmarkData.length > 1
+        ? (index + 0.5) / landmarkData.length
+        : 0.5;
+      const radius = 9 + 47 * Math.sqrt(normalized);
+      const angle = index * goldenAngle;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const marker = addCylinder(
+        scene,
+        0.92,
+        2.35,
+        [x, 1.18, z],
+        material(index % 3 === 0 ? 0x4f7566 : index % 3 === 1 ? 0x9a7348 : 0x657d96),
+        16,
+      );
+      marker.userData.landmark = landmark;
+      marker.userData.worldLandmark = true;
+      marker.userData.baseName = landmark.name;
+      const top = addCylinder(
+        scene,
+        1.38,
+        0.28,
+        [x, 2.54, z],
+        material(index % 2 ? 0xd1bd87 : 0xe6d6a7),
+        20,
+      );
+      top.userData.landmark = landmark;
+      top.userData.worldLandmark = true;
+      const label = addLabel(scene, landmark.name, 3.4, 0.58);
+      label.position.set(x, 3.58, z);
+      label.userData.landmark = landmark;
+      label.userData.worldLandmark = true;
+      worldLandmarks.push(marker, top, label);
     });
 
     for (let index = 0; index < 34; index += 1) {
@@ -310,7 +332,7 @@ function buildWorld(scene, mode) {
     addSegment(character, [-0.22, 0.84, 0], [-0.28, 0.12, 0.08], 0.12, material(0x34474a));
     addSegment(character, [0.22, 0.84, 0], [0.28, 0.12, 0.08], 0.12, material(0x34474a));
     addBox(character, [0.22, 0.28, 0.08], [-0.42, 1.18, 0.3], material(0xd5b66b), false);
-    return { character };
+    return { character, worldLandmarks };
   }
 
   if (mode === "football") {
@@ -381,7 +403,7 @@ export function createImmersiveScene({ container, mode, getState }) {
   const cameraTarget = new THREE.Vector3(...cameraSettings.target);
   camera.lookAt(cameraTarget);
 
-  const objects = buildWorld(scene, mode);
+  const objects = buildWorld(scene, mode, getState().landmarks || []);
   const initialBallPosition = objects.ball?.position.clone();
   const stackedBlocks = [];
   let action = null;
@@ -392,6 +414,9 @@ export function createImmersiveScene({ container, mode, getState }) {
   let pointerY = 0;
   const movementKeys = new Set();
   let lastWorldLocation = "";
+  let cameraYaw = Math.PI;
+  let cameraPitch = 0.42;
+  let dragStart = null;
 
   function resize() {
     if (disposed) return;
@@ -465,23 +490,35 @@ export function createImmersiveScene({ container, mode, getState }) {
     if (mode === "world" && objects.character) {
       let moveX = 0;
       let moveZ = 0;
-      if (movementKeys.has("w") || movementKeys.has("arrowup")) moveZ -= 1;
-      if (movementKeys.has("s") || movementKeys.has("arrowdown")) moveZ += 1;
-      if (movementKeys.has("a") || movementKeys.has("arrowleft")) moveX -= 1;
-      if (movementKeys.has("d") || movementKeys.has("arrowright")) moveX += 1;
+      if (movementKeys.has("w") || movementKeys.has("arrowup")) {
+        moveX -= Math.sin(cameraYaw);
+        moveZ -= Math.cos(cameraYaw);
+      }
+      if (movementKeys.has("s") || movementKeys.has("arrowdown")) {
+        moveX += Math.sin(cameraYaw);
+        moveZ += Math.cos(cameraYaw);
+      }
+      if (movementKeys.has("a") || movementKeys.has("arrowleft")) {
+        moveX -= Math.cos(cameraYaw);
+        moveZ += Math.sin(cameraYaw);
+      }
+      if (movementKeys.has("d") || movementKeys.has("arrowright")) {
+        moveX += Math.cos(cameraYaw);
+        moveZ -= Math.sin(cameraYaw);
+      }
       if (moveX !== 0 || moveZ !== 0) {
         const length = Math.hypot(moveX, moveZ);
         moveX /= length;
         moveZ /= length;
         objects.character.position.x = THREE.MathUtils.clamp(
           objects.character.position.x + moveX * 0.09,
-          -28,
-          28,
+          -54,
+          54,
         );
         objects.character.position.z = THREE.MathUtils.clamp(
           objects.character.position.z + moveZ * 0.09,
-          -28,
-          28,
+          -54,
+          54,
         );
         objects.character.rotation.y = Math.atan2(moveX, moveZ);
       }
@@ -494,29 +531,33 @@ export function createImmersiveScene({ container, mode, getState }) {
         objects.character.children[0].material.color.setHex(0x5a8069);
       }
 
-      camera.position.x +=
-        (objects.character.position.x + pointerX * 2.2 - camera.position.x) * 0.04;
-      camera.position.z +=
-        (objects.character.position.z + 16 + pointerY * 1.2 - camera.position.z) * 0.04;
+      const orbitDistance = 13;
+      const orbitHeight = 5.8 + cameraPitch * 7;
+      const desiredCameraX =
+        objects.character.position.x - Math.sin(cameraYaw) * orbitDistance;
+      const desiredCameraZ =
+        objects.character.position.z - Math.cos(cameraYaw) * orbitDistance;
+      camera.position.x += (desiredCameraX - camera.position.x) * 0.12;
+      camera.position.y += (orbitHeight - camera.position.y) * 0.12;
+      camera.position.z += (desiredCameraZ - camera.position.z) * 0.12;
       cameraTarget.set(
         objects.character.position.x,
         1.2,
         objects.character.position.z,
       );
 
-      const worldLandmarks = [
-        ["Châu thổ sông Hồng", -16, -15],
-        ["Huế", 16, -12],
-        ["Sông Hương", 18, 10],
-        ["Miền Trung", -12, 12],
-        ["Việt Bắc", 0, -22],
-      ];
+      const uniqueWorldLandmarks = new Map();
+      for (const object of objects.worldLandmarks || []) {
+        if (object.userData?.landmark) {
+          uniqueWorldLandmarks.set(object.userData.landmark.name, object);
+        }
+      }
       let nearestName = "Cổng văn học";
       let nearestDistance = 8;
-      worldLandmarks.forEach(([name, x, z]) => {
+      uniqueWorldLandmarks.forEach((object, name) => {
         const distance = Math.hypot(
-          objects.character.position.x - x,
-          objects.character.position.z - z,
+          objects.character.position.x - object.position.x,
+          objects.character.position.z - object.position.z,
         );
         if (distance < nearestDistance) {
           nearestDistance = distance;
@@ -597,9 +638,56 @@ export function createImmersiveScene({ container, mode, getState }) {
   }
 
   function onPointerMove(event) {
-    const bounds = container.getBoundingClientRect();
-    pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
-    pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+    if (mode !== "world" || !dragStart) {
+      const bounds = container.getBoundingClientRect();
+      pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+      pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+      return;
+    }
+    cameraYaw -= (event.clientX - dragStart.x) * 0.008;
+    cameraPitch = THREE.MathUtils.clamp(
+      cameraPitch - (event.clientY - dragStart.y) * 0.004,
+      -0.45,
+      0.85,
+    );
+    dragStart = { x: event.clientX, y: event.clientY };
+  }
+
+  function onPointerDown(event) {
+    if (mode !== "world") return;
+    dragStart = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY };
+    container.setPointerCapture?.(event.pointerId);
+  }
+
+  function onPointerUp(event) {
+    if (mode !== "world" || !dragStart) return;
+    const moved =
+      Math.abs(event.clientX - dragStart.startX) > 5 ||
+      Math.abs(event.clientY - dragStart.startY) > 5;
+    if (!moved) {
+      const bounds = container.getBoundingClientRect();
+      const pointer = new THREE.Vector2(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(objects.worldLandmarks || [], false);
+      const landmark = hits[0]?.object?.userData?.landmark;
+      if (landmark) {
+        window.dispatchEvent(
+          new CustomEvent("literary-world-location", {
+            detail: { name: landmark.name, landmark },
+          }),
+        );
+        if (landmark.pageUrl) {
+          window.setTimeout(() => {
+            window.location.assign(landmark.pageUrl);
+          }, 180);
+        }
+      }
+    }
+    dragStart = null;
   }
 
   function onWorldKeyDown(event) {
@@ -616,6 +704,8 @@ export function createImmersiveScene({ container, mode, getState }) {
   }
 
   container.addEventListener("pointermove", onPointerMove);
+  container.addEventListener("pointerdown", onPointerDown);
+  container.addEventListener("pointerup", onPointerUp);
   window.addEventListener("keydown", onWorldKeyDown);
   window.addEventListener("keyup", onWorldKeyUp);
   animationFrame = window.requestAnimationFrame(renderFrame);
@@ -664,6 +754,8 @@ export function createImmersiveScene({ container, mode, getState }) {
       window.cancelAnimationFrame(animationFrame);
       resizeObserver.disconnect();
       container.removeEventListener("pointermove", onPointerMove);
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onWorldKeyDown);
       window.removeEventListener("keyup", onWorldKeyUp);
       scene.traverse((object) => {

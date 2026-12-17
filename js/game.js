@@ -95,6 +95,8 @@ const exitWorldButton = document.getElementById("exit-world-button");
 const worldLeaderboardList = document.getElementById("world-leaderboard-list");
 const worldLeaderboardStatus = document.getElementById("world-leaderboard-status");
 const worldLocationName = document.getElementById("world-location-name");
+const worldLocationLink = document.getElementById("world-location-link");
+const worldLocationAction = document.getElementById("world-location-action");
 
 const placeNames = [
   ...new Set(
@@ -132,6 +134,8 @@ const runnerLocations = [
             name: place.name,
             terrain: getTerrainForPlace(place.name),
             pageUrl: getRunnerLandmarkPageUrl(place.url),
+            workName: work.name,
+            grade: grade.grade,
           },
         ]),
       ),
@@ -1783,6 +1787,15 @@ window.addEventListener("literary-world-location", (event) => {
   const name = event.detail?.name;
   if (!name || !worldLocationName) return;
   worldLocationName.textContent = name;
+  const landmark = runnerLocations.find((location) => location.name === name);
+  if (worldLocationLink) {
+    worldLocationLink.href = landmark?.pageUrl || "../index.html";
+  }
+  if (worldLocationAction) {
+    worldLocationAction.textContent = landmark
+      ? `Mở ${landmark.grade} · ${landmark.workName}`
+      : "Khám phá bản đồ";
+  }
   const notificationList = document.getElementById("world-notification-list");
   if (!notificationList) return;
   const alreadyShown = [...notificationList.querySelectorAll("strong")]
