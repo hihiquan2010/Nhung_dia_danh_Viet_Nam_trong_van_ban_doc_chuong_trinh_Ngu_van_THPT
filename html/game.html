@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
-      name="description"
-      content="Chơi minigame kiến thức địa danh và tác phẩm Ngữ văn THPT."
+    name="description"
+    content="Khám phá thế giới 3D các địa danh trong văn học Ngữ văn THPT."
     />
     <link rel="stylesheet" href="../css/style.css" />
-    <link rel="stylesheet" href="../css/game.css?v=studio-store-page-20261214" />
+    <link rel="stylesheet" href="../css/game.css?v=literary-world-20261217" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -16,85 +16,56 @@
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
-    <title>Minigame địa danh | Dấu Chân Văn Học</title>
+    <title>Thế giới văn học 3D | Dấu Chân Văn Học</title>
   </head>
   <body>
     <header id="header"></header>
 
     <main class="game-page">
       <header class="game-heading">
-        <p class="game-eyebrow">DẤU CHÂN VĂN HỌC · MINIGAME</p>
-        <h1>Chơi vui, nhớ địa danh</h1>
+        <p class="game-eyebrow">DẤU CHÂN VĂN HỌC · THẾ GIỚI 3D</p>
+        <h1>Khám phá thế giới văn học</h1>
         <p>
-          Năm kiểu thử thách, cùng một nguồn kiến thức từ danh mục tác phẩm và
-          địa danh chính thức của website. Chơi liên tục và cố gắng trụ lâu nhất!
+          Điều khiển nhân vật bước vào không gian văn học, khám phá các địa danh
+          gắn với tác phẩm Ngữ văn THPT và chọn hướng di chuyển trong thế giới 3D.
         </p>
       </header>
 
-      <section class="mode-section" aria-labelledby="mode-title">
+      <section class="character-section" aria-labelledby="character-title">
         <div class="section-heading">
           <div>
-            <p class="game-eyebrow">CHỌN THỬ THÁCH</p>
-            <h2 id="mode-title">Bạn muốn chơi kiểu nào?</h2>
+            <p class="game-eyebrow">NHÂN VẬT CỦA BẠN</p>
+            <h2 id="character-title">Chọn hình tượng khám phá</h2>
           </div>
-          <p class="mode-status" id="auth-status" aria-live="polite"></p>
         </div>
-        <div class="mode-grid" id="mode-list">
-          <button class="mode-card" type="button" data-mode="football">
-            <span class="mode-icon mode-football"><i class="fa-solid fa-futbol" aria-hidden="true"></i></span>
-            <span class="mode-card-title">Đá bóng luân lưu</span>
-            <span class="mode-card-description">Sút phạt trong sân vận động 3D, căn hướng và nhịp bóng.</span>
+        <div class="world-character-grid" id="world-character-list">
+          <button class="world-character-card is-selected" type="button" data-world-character="reader">
+            <span class="world-character-avatar world-avatar-reader" aria-hidden="true">📖</span>
+            <span class="world-character-name">Người đọc</span>
+            <span class="world-character-description">Dòng tri thức hiền hòa</span>
           </button>
-          <button class="mode-card" type="button" data-mode="table-tennis">
-            <span class="mode-icon mode-table-tennis"><i class="fa-solid fa-table-tennis-paddle-ball" aria-hidden="true"></i></span>
-            <span class="mode-card-title">Bóng bàn trí nhớ</span>
-            <span class="mode-card-description">Đối đầu trên bàn bóng bàn 3D, đỡ đúng địa danh.</span>
+          <button class="world-character-card" type="button" data-world-character="explorer">
+            <span class="world-character-avatar world-avatar-explorer" aria-hidden="true">🧭</span>
+            <span class="world-character-name">Nhà thám hiểm</span>
+            <span class="world-character-description">Tinh thần khám phá vùng mới</span>
           </button>
-          <button class="mode-card" type="button" data-mode="basketball">
-            <span class="mode-icon mode-basketball"><i class="fa-solid fa-basketball" aria-hidden="true"></i></span>
-            <span class="mode-card-title">Ném rổ địa danh</span>
-            <span class="mode-card-description">Ném bóng vào rổ trên sân 3D, chọn đúng địa danh.</span>
-          </button>
-          <button class="mode-card" type="button" data-mode="wood-stack">
-            <span class="mode-icon mode-wood"><i class="fa-solid fa-cubes-stacked" aria-hidden="true"></i></span>
-            <span class="mode-card-title">Xếp gỗ tháp chữ</span>
-            <span class="mode-card-description">Dựng tháp khối gỗ 3D bằng những cú thả chính xác.</span>
-          </button>
-          <button class="mode-card" type="button" data-mode="obstacle">
-            <span class="mode-icon mode-obstacle"><i class="fa-solid fa-person-running" aria-hidden="true"></i></span>
-            <span class="mode-card-title">Vượt ải trang văn</span>
-            <span class="mode-card-description">Chạy liên tục, né vật cản và khám phá địa danh mới mỗi 5 chướng ngại vật.</span>
+          <button class="world-character-card" type="button" data-world-character="poet">
+            <span class="world-character-avatar world-avatar-poet" aria-hidden="true">✍️</span>
+            <span class="world-character-name">Thi sĩ</span>
+            <span class="world-character-description">Cảm hứng từ trang văn</span>
           </button>
         </div>
-        <section id="online-lobby" class="online-lobby" aria-labelledby="online-title" hidden>
-          <div class="online-lobby-heading">
-            <div>
-              <p class="game-eyebrow">SẢNH TRỰC TUYẾN</p>
-              <h3 id="online-title">Người chơi đang online</h3>
-            </div>
-            <p id="online-count" class="online-count">0 người</p>
-          </div>
-          <ul id="online-player-list" class="online-player-list" aria-live="polite"></ul>
-          <div class="matchmaking-controls">
-            <label for="match-mode">
-              Chọn trò
-              <select id="match-mode">
-                <option value="football">Đá bóng luân lưu</option>
-                <option value="table-tennis">Bóng bàn trí nhớ</option>
-                <option value="basketball">Ném rổ địa danh</option>
-                <option value="wood-stack">Xếp gỗ tháp chữ</option>
-                <option value="obstacle">Vượt ải trang văn</option>
-              </select>
-            </label>
-            <button id="join-match-button" class="game-button" type="button">Ghép trận</button>
-            <button id="cancel-match-button" class="text-button" type="button" hidden>
-              Hủy tìm trận
-            </button>
-          </div>
-          <p id="matchmaking-status" class="matchmaking-status" aria-live="polite">
-            Đang tải danh sách người chơi…
-          </p>
-        </section>
+      </section>
+
+      <section class="world-launch" aria-labelledby="world-title">
+        <div>
+          <p class="game-eyebrow">BẢN ĐỒ THẾ GIỚI</p>
+          <h2 id="world-title">Miền đất trong trang văn</h2>
+          <p>Di chuyển bằng phím W A S D hoặc các mũi tên. Dùng chuột để xoay góc nhìn.</p>
+        </div>
+        <button id="enter-world-button" class="game-button" type="button">
+          <i class="fa-solid fa-compass" aria-hidden="true"></i> Bắt đầu khám phá
+        </button>
       </section>
 
       <section id="play-panel" class="game-card play-panel" hidden>
@@ -163,11 +134,7 @@
           <label class="leaderboard-select-label" for="leaderboard-mode">
             Chế độ
             <select id="leaderboard-mode">
-              <option value="football">Đá bóng</option>
-              <option value="table-tennis">Bóng bàn</option>
-              <option value="basketball">Bóng rổ</option>
-              <option value="wood-stack">Xếp gỗ</option>
-              <option value="obstacle">Vượt ải</option>
+              <option value="world">Thế giới văn học</option>
             </select>
           </label>
         </div>
@@ -180,14 +147,12 @@
         </p>
       </section>
       <p class="game-note">
-        Có thể chơi không cần đăng nhập; chỉ người đăng nhập mới ghi được điểm
-        lên bảng xếp hạng và xuất hiện trong sảnh ghép trận. Hai người ghép cùng
-        chế độ sẽ nhận cùng bộ câu hỏi; điểm trận đấu do trò chơi trên trình duyệt
-        báo cáo và không dùng cho bảng xếp hạng.
+        Thế giới 3D được xây từ các địa danh trong danh mục tác phẩm của website.
+        Không có cửa hàng điểm, không tạo game hoặc vật phẩm mua bán trong khu vực này.
       </p>
     </main>
     <footer id="footer"></footer>
-    <script type="module" src="../js/header_footer.js?v=studio-store-page-20261214"></script>
+    <script type="module" src="../js/header_footer.js?v=studio-navigation-20261214"></script>
     <script type="module" src="../js/game.js?v=studio-characters-20261214"></script>
   </body>
 </html>

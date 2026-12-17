@@ -22,6 +22,10 @@ const RUNNER_CHARACTER_IDS = new Set([
   "character-starlight",
 ]);
 const GAME_MODES = {
+  world: {
+    name: "Thế giới văn học 3D",
+    action: "Đi theo đường mòn, quan sát địa danh và khám phá các miền trong trang văn.",
+  },
   football: {
     name: "Đá bóng luân lưu",
     action: "Canh hướng bóng và thời điểm sút.",
@@ -141,7 +145,7 @@ let equippedSkinId = null;
 let equippedCharacterId = null;
 let studioSessionPromise = null;
 let activeMatch = null;
-let selectedMode = "football";
+let selectedMode = "world";
 let questions = [];
 let currentQuestionIndex = 0;
 let roundNumber = 0;
@@ -196,6 +200,8 @@ async function loadImmersiveScene(scene, mount) {
       getState: () => ({
         score,
         question: questions[currentQuestionIndex],
+        landmarks: runnerLocations,
+        character: equippedCharacterId || "character-reader",
         aimIndex: Number(
           gameControls.querySelector('input[type="range"]')?.value || 0,
         ),
@@ -763,6 +769,13 @@ function renderScene() {
       movingBlockLeft = Math.max(0, Math.min(limit, movingBlockLeft));
       movingBlock.style.left = `${movingBlockLeft}%`;
     }, 40);
+  } else if (selectedMode === "world") {
+    gameControls.append(
+      createSceneItem(
+        "game-control-hint",
+        "Dùng W A S D hoặc các mũi tên để di chuyển nhân vật; kéo chuột để thay đổi góc nhìn.",
+      ),
+    );
   } else {
     const course = document.createElement("div");
     course.className = "obstacle-course";
@@ -1185,8 +1198,8 @@ function finishGame(reason) {
     matchResultStatus.hidden = true;
     restartButton.disabled = false;
     restartButton.textContent = "Chơi lại";
-    void saveScore();
-    void awardStudioPoints();
+    if (selectedMode !== "world") void saveScore();
+    if (selectedMode !== "world") void awardStudioPoints();
   }
 }
 
@@ -1204,14 +1217,14 @@ function startGame(mode = selectedMode, match = null) {
     });
   }
   if (workQuestions.length === 0 || placeNames.length < 4) {
-    authStatus.textContent = "Chưa đủ dữ liệu địa danh để bắt đầu minigame.";
+    if (authStatus) authStatus.textContent = "Chưa đủ dữ liệu địa danh để bắt đầu thế giới.";
     return;
   }
 
   selectedMode = mode;
   gameHasEnded = false;
   activeMatch = match;
-  studioSessionPromise = !activeMatch && currentUser && supabase
+  studioSessionPromise = mode !== "world" && !activeMatch && currentUser && supabase
     ? supabase
         .rpc("start_minigame_session", { p_game_id: selectedMode })
         .then(({ data, error }) => {
@@ -1242,7 +1255,9 @@ function startGame(mode = selectedMode, match = null) {
   runnerClearedObstacles = 0;
   tower = { left: 18, width: 64, blocks: [] };
   movingBlockDirection = 1;
-  modeList.hidden = true;
+  if (modeList) modeList.hidden = true;
+  characterSection?.setAttribute("hidden", "");
+  worldLaunch?.setAttribute("hidden", "");
   resultPanel.hidden = true;
   playPanel.hidden = false;
   restartButton.disabled = false;
@@ -1275,11 +1290,13 @@ function advanceQuestion() {
 }
 
 function updateAuthStatus() {
-  authStatus.textContent = currentUser
-    ? "Đã đăng nhập · điểm tốt nhất được lưu và bạn có thể xuất hiện trong sảnh ghép trận."
-    : "Bạn có thể chơi đơn ngay; đăng nhập để xuất hiện trong sảnh và ghép trận.";
-  leaderboardSignin.hidden = Boolean(currentUser);
-  onlineLobby.hidden = !currentUser || !supabase;
+  if (authStatus) {
+    authStatus.textContent = currentUser
+      ? "Đã đăng nhập · nhân vật và tiến trình khám phá được đồng bộ."
+      : "Có thể khám phá ngay; đăng nhập để đồng bộ nhân vật của bạn.";
+  }
+  if (leaderboardSignin) leaderboardSignin.hidden = Boolean(currentUser);
+  if (onlineLobby) onlineLobby.hidden = !currentUser || !supabase;
 }
 
 function renderOnlinePlayers(players) {
@@ -1315,7 +1332,7 @@ function updateMatchmakingControls(status) {
   joinMatchButton.disabled = isWaiting || isActive;
   cancelMatchButton.hidden = !isWaiting;
   matchMode.disabled = isWaiting || isActive;
-  modeList.querySelectorAll("button").forEach((button) => {
+  modeList?.querySelectorAll("button").forEach((button) => {
     button.disabled = isWaiting || isActive;
   });
 
@@ -1467,12 +1484,12 @@ function syncOnlineClient(user) {
   onlineClient.start();
 }
 
-modeList.addEventListener("click", (event) => {
+modeList?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-mode]");
   if (button) startGame(button.dataset.mode);
 });
 
-joinMatchButton.addEventListener("click", async () => {
+joinMatchButton?.addEventListener("click", async () => {
   if (!currentUser || !onlineClient) {
     matchmakingStatus.textContent = "Đăng nhập để tham gia ghép trận.";
     return;
@@ -1481,7 +1498,7 @@ joinMatchButton.addEventListener("click", async () => {
   joinMatchButton.disabled = true;
   matchMode.disabled = true;
   cancelMatchButton.hidden = true;
-  modeList.querySelectorAll("button").forEach((button) => {
+  modeList?.querySelectorAll("button").forEach((button) => {
     button.disabled = true;
   });
   matchmakingStatus.textContent = "Đang tham gia hàng chờ…";
@@ -1494,7 +1511,7 @@ joinMatchButton.addEventListener("click", async () => {
   }
 });
 
-cancelMatchButton.addEventListener("click", async () => {
+cancelMatchButton?.addEventListener("click", async () => {
   if (!onlineClient) return;
   cancelMatchButton.disabled = true;
   try {
@@ -1518,7 +1535,9 @@ backToModesButton.addEventListener("click", () => {
   progressBroadcastIntervalId = undefined;
   disposeImmersiveScene();
   playPanel.hidden = true;
-  modeList.hidden = false;
+  if (modeList) modeList.hidden = false;
+  document.querySelector(".character-section")?.removeAttribute("hidden");
+  document.querySelector(".world-launch")?.removeAttribute("hidden");
 });
 
 restartButton.addEventListener("click", () => {
@@ -1528,7 +1547,7 @@ restartButton.addEventListener("click", () => {
 
 backToModesFromResultButton.addEventListener("click", () => {
   resultPanel.hidden = true;
-  modeList.hidden = false;
+  if (modeList) modeList.hidden = false;
   opponentStatus.hidden = true;
   if (activeMatch?.completed) activeMatch = null;
 });
@@ -1597,13 +1616,51 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+const worldCharacterList = document.getElementById("world-character-list");
+const enterWorldButton = document.getElementById("enter-world-button");
+const characterSection = document.querySelector(".character-section");
+const worldLaunch = document.querySelector(".world-launch");
+
+const worldCharacterIds = {
+  reader: "character-reader",
+  explorer: "character-explorer",
+  poet: "character-poet",
+};
+
+const savedWorldCharacter = window.localStorage.getItem("literary-world-character");
+if (worldCharacterIds[savedWorldCharacter]) {
+  equippedCharacterId = worldCharacterIds[savedWorldCharacter];
+  worldCharacterList?.querySelectorAll("[data-world-character]").forEach((button) => {
+    button.classList.toggle(
+      "is-selected",
+      button.dataset.worldCharacter === savedWorldCharacter,
+    );
+  });
+} else {
+  equippedCharacterId = "character-reader";
+}
+
+worldCharacterList?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-world-character]");
+  if (!button) return;
+  const characterKey = button.dataset.worldCharacter;
+  if (!worldCharacterIds[characterKey]) return;
+  equippedCharacterId = worldCharacterIds[characterKey];
+  window.localStorage.setItem("literary-world-character", characterKey);
+  worldCharacterList.querySelectorAll("[data-world-character]").forEach((card) => {
+    card.classList.toggle("is-selected", card === button);
+  });
+});
+
+enterWorldButton?.addEventListener("click", () => startGame("world"));
+
 supabase = getSupabaseClient();
 
 if (supabase) {
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) {
-      authStatus.textContent = "Không thể kiểm tra trạng thái đăng nhập.";
+      if (authStatus) authStatus.textContent = "Không thể kiểm tra trạng thái đăng nhập.";
       console.error("Could not read the current session:", error.message);
     } else {
       currentUser = data.session?.user ?? null;
@@ -1612,7 +1669,7 @@ if (supabase) {
       void refreshRunnerSkin(currentUser);
     }
   } catch (error) {
-    authStatus.textContent = "Không thể kiểm tra trạng thái đăng nhập.";
+    if (authStatus) authStatus.textContent = "Không thể kiểm tra trạng thái đăng nhập.";
     console.error("Could not read the current session:", error);
   }
 
@@ -1628,7 +1685,7 @@ if (supabase) {
   window.addEventListener("pagehide", () => onlineClient?.stop(), { once: true });
   await loadLeaderboard();
 } else {
-  authStatus.textContent = "Đăng nhập và bảng xếp hạng sẽ khả dụng khi kết nối được cấu hình.";
+  if (authStatus) authStatus.textContent = "Đăng nhập và bảng xếp hạng sẽ khả dụng khi kết nối được cấu hình.";
   await loadLeaderboard();
 }
 
