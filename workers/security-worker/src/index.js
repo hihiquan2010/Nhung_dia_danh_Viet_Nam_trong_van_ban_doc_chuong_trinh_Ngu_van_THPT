@@ -32,7 +32,7 @@ function rewritePlacePagePaths(body) {
   return body
     .replace(
       /src=["']\.\/header_footer_fplaces\.js["']/gi,
-      'src="/html/header_footer_fplaces.js?v=studio-store-page-20261214"',
+      'src="/html/header_footer_fplaces.js?v=place-links-20261123"',
     )
     .replace(
       /(href|src)=["']\.\.\/([^"'#]+)["']/gi,
@@ -51,6 +51,20 @@ function rewritePlacePagePaths(body) {
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+
+    if (
+      url.pathname === "/studio" ||
+      url.pathname === "/studio/" ||
+      url.pathname === "/store" ||
+      url.pathname === "/store/" ||
+      url.pathname === "/studio.html" ||
+      url.pathname === "/store.html"
+    ) {
+      return Response.redirect(
+        new URL("/minigame", url.origin),
+        302,
+      );
+    }
 
     if (url.pathname === "/minigame" || url.pathname === "/minigame/") {
       const upstreamUrl = new URL("/html/game.html", url.origin);

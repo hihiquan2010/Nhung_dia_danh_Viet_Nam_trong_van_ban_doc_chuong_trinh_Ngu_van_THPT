@@ -3,7 +3,7 @@ import {
   refreshSiteChromeStylesheet,
   renderSiteFooter,
   renderSiteHeader,
-} from "./site_chrome.js?v=studio-store-page-20261214";
+} from "./site_chrome.js?v=literary-world-nav-20261217";
 
 function initHistats() {
   if (!document.getElementById("histats_counter")) return;
@@ -24,14 +24,9 @@ function initHistats() {
 }
 
 function initHeaderFooter() {
-  const currentPath = window.location.pathname;
-  const assetBasePath = currentPath.startsWith("/html/")
+  const assetBasePath = window.location.pathname.includes("/html/")
     ? "../"
-    : currentPath.startsWith("/dia-danh/") ||
-        currentPath === "/minigame" ||
-        currentPath === "/minigame/"
-      ? "/"
-      : "./";
+    : "./";
   refreshSiteChromeStylesheet();
   renderSiteHeader(assetBasePath);
   renderSiteFooter({ includeStats: assetBasePath === "./" });

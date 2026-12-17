@@ -239,12 +239,40 @@ function buildWorld(scene, mode) {
   scene.add(sun);
 
   if (mode === "world") {
-    addFloor(scene, 0x66845c, 52);
-    addBox(scene, [52, 0.12, 3.2], [0, 0.02, 0], material(0xc9b98a), false);
-    addBox(scene, [3.2, 0.12, 52], [0, 0.02, 0], material(0xc9b98a), false);
+    scene.background = new THREE.Color(0xc9dcd5);
+    scene.fog = new THREE.Fog(0xc9dcd5, 28, 78);
+    addFloor(scene, 0x6f8f62, 70);
 
-    addBox(scene, [9, 0.12, 24], [-15, 0.01, -10], material(0x7aa078), false);
-    addBox(scene, [12, 0.12, 18], [14, 0.01, 12], material(0x829d70), false);
+    addBox(scene, [42, 0.12, 3.4], [0, 0.03, 2], material(0xd1bd87), false);
+    addBox(scene, [3.4, 0.12, 42], [0, 0.03, 0], material(0xd1bd87), false);
+    addBox(scene, [14, 0.05, 24], [-15, 0.035, -12], material(0x7f9c66), false);
+    addBox(scene, [16, 0.05, 20], [16, 0.035, 12], material(0x849e70), false);
+
+    const lake = new THREE.Mesh(
+      new THREE.CircleGeometry(8.5, 48),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x70aeb0,
+        roughness: 0.16,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.86,
+      }),
+    );
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.set(15, 0.09, -14);
+    lake.receiveShadow = true;
+    scene.add(lake);
+
+    for (const [x, z, scale] of [[-25,-25,1.4],[24,-25,1.7],[28,20,1.5],[-26,24,1.8]]) {
+      const hill = new THREE.Mesh(
+        new THREE.SphereGeometry(8 * scale, 24, 16),
+        material(0x6e8957, 0.92),
+      );
+      hill.scale.y = 0.34;
+      hill.position.set(x, 1.2, z);
+      hill.receiveShadow = true;
+      scene.add(hill);
+    }
 
     const landmarks = [
       ["Châu thổ sông Hồng", -16, -15],
@@ -254,30 +282,34 @@ function buildWorld(scene, mode) {
       ["Việt Bắc", 0, -22],
     ];
     landmarks.forEach(([name, x, z], index) => {
-      addCylinder(scene, 1.2, 2.6, [x, 1.3, z], material(index % 2 ? 0x9a7348 : 0x4f7566));
-      addSphere(scene, 1.7, [x, 3.1, z], material(index % 2 ? 0x78a06d : 0x86aa76), 18);
+      addCylinder(scene, 1.15, 2.8, [x, 1.4, z], material(index % 2 ? 0x9a7348 : 0x4f7566));
+      addCylinder(scene, 1.7, 0.34, [x, 3.05, z], material(index % 2 ? 0x5a3d2b : 0xd1bd87), 20);
+      addBox(scene, [2.8, 0.22, 2.8], [x, 3.28, z], material(0xe6d6a7), false);
       const label = addLabel(scene, name, 3.2, 0.62);
-      label.position.set(x, 5.15, z);
+      label.position.set(x, 4.55, z);
+      label.lookAt(0, 4.55, 12);
     });
 
-    for (let index = 0; index < 18; index += 1) {
-      const angle = (index / 18) * Math.PI * 2;
-      const radius = 19 + (index % 4) * 2.2;
+    for (let index = 0; index < 34; index += 1) {
+      const angle = (index / 34) * Math.PI * 2;
+      const radius = 20 + (index % 5) * 2.8;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
-      addCylinder(scene, 0.18, 2.4, [x, 1.2, z], material(0x6c4a31));
-      addSphere(scene, 0.9, [x, 3.1, z], material(0x557c4d), 12);
+      addCylinder(scene, 0.16, 2.8, [x, 1.4, z], material(0x70543a));
+      addSphere(scene, 1.05, [x, 3.18, z], material(index % 3 === 0 ? 0x6f9857 : 0x4e7a4d), 12);
     }
 
     const character = new THREE.Group();
     character.position.set(0, 0.05, 8);
     scene.add(character);
-    addBox(character, [0.72, 1.05, 0.42], [0, 1.35, 0], material(0x5a8069));
-    addSphere(character, 0.27, [0, 2.15, 0], material(0xb98a67), 16);
-    addSegment(character, [-0.34, 1.62, 0], [-0.58, 0.94, 0], 0.09, material(0x5a8069));
-    addSegment(character, [0.34, 1.62, 0], [0.58, 0.94, 0], 0.09, material(0x5a8069));
-    addSegment(character, [-0.2, 0.82, 0], [-0.24, 0.12, 0], 0.11, material(0x3d4d4f));
-    addSegment(character, [0.2, 0.82, 0], [0.24, 0.12, 0], 0.11, material(0x3d4d4f));
+    addBox(character, [0.78, 1.12, 0.46], [0, 1.42, 0], material(0x5a8069));
+    addCylinder(character, 0.28, 0.18, [0, 2.18, 0], material(0x3f5c49), 16);
+    addSphere(character, 0.26, [0, 2.02, 0], material(0xb98a67), 18);
+    addSegment(character, [-0.36, 1.68, 0], [-0.62, 0.92, 0.02], 0.09, material(0x5a8069));
+    addSegment(character, [0.36, 1.68, 0], [0.62, 0.92, 0.02], 0.09, material(0x5a8069));
+    addSegment(character, [-0.22, 0.84, 0], [-0.28, 0.12, 0.08], 0.12, material(0x34474a));
+    addSegment(character, [0.22, 0.84, 0], [0.28, 0.12, 0.08], 0.12, material(0x34474a));
+    addBox(character, [0.22, 0.28, 0.08], [-0.42, 1.18, 0.3], material(0xd5b66b), false);
     return { character };
   }
 
@@ -327,9 +359,10 @@ export function createImmersiveScene({ container, mode, getState }) {
     alpha: false,
     powerPreference: "low-power",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -442,13 +475,13 @@ export function createImmersiveScene({ container, mode, getState }) {
         moveZ /= length;
         objects.character.position.x = THREE.MathUtils.clamp(
           objects.character.position.x + moveX * 0.09,
-          -21,
-          21,
+          -28,
+          28,
         );
         objects.character.position.z = THREE.MathUtils.clamp(
           objects.character.position.z + moveZ * 0.09,
-          -21,
-          21,
+          -28,
+          28,
         );
         objects.character.rotation.y = Math.atan2(moveX, moveZ);
       }
