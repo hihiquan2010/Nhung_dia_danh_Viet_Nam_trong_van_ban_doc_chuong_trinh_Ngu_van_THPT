@@ -84,6 +84,17 @@ const matchmakingStatus = document.getElementById("matchmaking-status");
 const opponentStatus = document.getElementById("opponent-status");
 const matchResultStatus = document.getElementById("match-result-status");
 const backToModesFromResultButton = document.getElementById("back-to-modes-from-result");
+const worldScreen = document.getElementById("world-screen");
+const worldGameMount = document.getElementById("world-game-mount");
+const worldNotificationsButton = document.getElementById("world-notifications-button");
+const worldNotifications = document.getElementById("world-notifications");
+const worldNotificationsClose = document.getElementById("world-notifications-close");
+const worldNotificationBadge = document.getElementById("world-notification-badge");
+const worldFullscreenButton = document.getElementById("world-fullscreen-button");
+const exitWorldButton = document.getElementById("exit-world-button");
+const worldLeaderboardList = document.getElementById("world-leaderboard-list");
+const worldLeaderboardStatus = document.getElementById("world-leaderboard-status");
+const worldLocationName = document.getElementById("world-location-name");
 
 const placeNames = [
   ...new Set(
@@ -995,6 +1006,7 @@ function renderQuestion() {
 async function loadLeaderboard() {
   if (!supabase) {
     leaderboardStatus.textContent = "Bảng xếp hạng chưa khả dụng vì thiếu cấu hình kết nối.";
+    syncWorldLeaderboard([]);
     return;
   }
 
@@ -1003,7 +1015,7 @@ async function loadLeaderboard() {
   let response;
   try {
     response = await supabase.rpc("get_minigame_leaderboard", {
-      p_game_id: leaderboardMode.value,
+      p_game_id: leaderboardMode.value === "world" ? "obstacle" : leaderboardMode.value,
     });
   } catch (error) {
     leaderboardStatus.textContent = "Không tải được bảng xếp hạng. Vui lòng thử lại sau.";
@@ -1035,6 +1047,37 @@ async function loadLeaderboard() {
     points.textContent = `${entry.score} điểm`;
     item.append(rank, name, points);
     leaderboardList.append(item);
+  });
+  syncWorldLeaderboard(entries);
+}
+
+function syncWorldLeaderboard(entries) {
+  if (!worldLeaderboardList) return;
+  worldLeaderboardList.replaceChildren();
+  const visibleEntries = entries.slice(0, 8);
+  if (worldLeaderboardStatus) {
+    worldLeaderboardStatus.textContent = visibleEntries.length
+      ? `${visibleEntries.length} nhà khám phá`
+      : "Chưa có dữ liệu";
+  }
+  if (!visibleEntries.length) {
+    const empty = document.createElement("li");
+    empty.className = "world-leaderboard-row";
+    empty.textContent = "Hãy là người đầu tiên khám phá!";
+    worldLeaderboardList.append(empty);
+    return;
+  }
+  visibleEntries.forEach((entry, index) => {
+    const item = document.createElement("li");
+    item.className = "world-leaderboard-row";
+    const rank = document.createElement("span");
+    rank.textContent = String(index + 1);
+    const name = document.createElement("span");
+    name.textContent = entry.display_name || "Thành viên";
+    const score = document.createElement("strong");
+    score.textContent = `${entry.score} điểm`;
+    item.append(rank, name, score);
+    worldLeaderboardList.append(item);
   });
 }
 
@@ -1652,7 +1695,115 @@ worldCharacterList?.addEventListener("click", (event) => {
   });
 });
 
-enterWorldButton?.addEventListener("click", () => startGame("world"));
+async function enterOpenWorld() {
+  stopTimer();
+  stopMechanics();
+  disposeImmersiveScene();
+  selectedMode = "world";
+  gameHasEnded = false;
+  worldScreen.hidden = false;
+  document.body.classList.add("world-open");
+  const gamePage = document.querySelector(".game-page");
+  if (gamePage) gamePage.hidden = true;
+  const header = document.getElementById("header");
+  const footer = document.getElementById("footer");
+  if (header) header.hidden = true;
+  if (footer) footer.hidden = true;
+  const scene = document.createElement("div");
+  scene.className = "scene-visual scene-world";
+  await loadImmersiveScene(scene, worldGameMount);
+  void loadLeaderboard();
+  if (worldScreen.requestFullscreen) {
+    try {
+      await worldScreen.requestFullscreen();
+    } catch (error) {
+      console.info("[World] Fullscreen permission is available only in user gesture.", error);
+    }
+  }
+}
+
+function exitOpenWorld() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  disposeImmersiveScene();
+  worldScreen.hidden = true;
+  document.body.classList.remove("world-open");
+  const gamePage = document.querySelector(".game-page");
+  if (gamePage) gamePage.hidden = false;
+  const header = document.getElementById("header");
+  const footer = document.getElementById("footer");
+  if (header) header.hidden = false;
+  if (footer) footer.hidden = false;
+  characterSection?.removeAttribute("hidden");
+  worldLaunch?.removeAttribute("hidden");
+}
+
+enterWorldButton?.addEventListener("click", () => void enterOpenWorld());
+exitWorldButton?.addEventListener("click", exitOpenWorld);
+
+worldFullscreenButton?.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await worldScreen.requestFullscreen();
+    }
+  } catch (error) {
+    console.info("[World] Could not toggle fullscreen.", error);
+  }
+});
+
+worldNotificationsButton?.addEventListener("click", () => {
+  worldNotifications?.classList.toggle("is-open");
+  if (worldNotificationBadge) worldNotificationBadge.hidden = true;
+});
+
+worldNotificationsClose?.addEventListener("click", () => {
+  worldNotifications?.classList.remove("is-open");
+});
+
+document.querySelectorAll("[data-world-key]").forEach((button) => {
+  const key = button.dataset.worldKey;
+  const setKey = (active) => {
+    if (!worldScreen || worldScreen.hidden) return;
+    const eventKey = key;
+    if (active) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: eventKey }));
+    } else {
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: eventKey }));
+    }
+  };
+  button.addEventListener("pointerdown", () => setKey(true));
+  button.addEventListener("pointerup", () => setKey(false));
+  button.addEventListener("pointerleave", () => setKey(false));
+});
+
+window.addEventListener("literary-world-location", (event) => {
+  const name = event.detail?.name;
+  if (!name || !worldLocationName) return;
+  worldLocationName.textContent = name;
+  const notificationList = document.getElementById("world-notification-list");
+  if (!notificationList) return;
+  const alreadyShown = [...notificationList.querySelectorAll("strong")]
+    .some((heading) => heading.textContent === `Đã đến ${name}`);
+  if (alreadyShown) return;
+  const article = document.createElement("article");
+  article.innerHTML = `
+    <span>📍</span>
+    <div>
+      <strong>Đã đến ${name}</strong>
+      <p>Một địa danh mới trong hành trình khám phá văn học.</p>
+    </div>
+  `;
+  notificationList.prepend(article);
+  if (worldNotificationBadge) {
+    worldNotificationBadge.hidden = false;
+    worldNotificationBadge.textContent = String(
+      Math.max(1, Number(worldNotificationBadge.textContent || 0) + 1),
+    );
+  }
+});
 
 supabase = getSupabaseClient();
 

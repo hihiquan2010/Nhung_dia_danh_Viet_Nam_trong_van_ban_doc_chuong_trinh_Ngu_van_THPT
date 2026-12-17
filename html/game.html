@@ -151,8 +151,70 @@
         Không có cửa hàng điểm, không tạo game hoặc vật phẩm mua bán trong khu vực này.
       </p>
     </main>
+    <section id="world-screen" class="world-screen" hidden aria-label="Thế giới văn học mở">
+      <div id="world-game-mount" class="world-game-mount"></div>
+      <header class="world-hud-header">
+        <div class="world-brand">
+          <span class="world-brand-mark">DV</span>
+          <div>
+            <strong>Thế giới văn học</strong>
+            <small>Chế độ khám phá mở</small>
+          </div>
+        </div>
+        <div class="world-hud-actions">
+          <button id="world-notifications-button" class="world-icon-button" type="button" aria-label="Mở thông báo">
+            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            <span id="world-notification-badge" class="world-notification-badge">1</span>
+          </button>
+          <button id="world-fullscreen-button" class="world-icon-button" type="button" aria-label="Toàn màn hình">
+            <i class="fa-solid fa-expand" aria-hidden="true"></i>
+          </button>
+          <button id="exit-world-button" class="world-icon-button" type="button" aria-label="Thoát thế giới">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <aside id="world-notifications" class="world-notifications" aria-label="Thông báo trong game">
+        <div class="world-panel-heading">
+          <strong>Thông báo</strong>
+          <button id="world-notifications-close" type="button" aria-label="Đóng thông báo">×</button>
+        </div>
+        <div id="world-notification-list" class="world-notification-list">
+          <article>
+            <span>🌿</span>
+            <div>
+              <strong>Miền đất mới</strong>
+              <p>Bạn có thể tự do khám phá mọi địa danh không giới hạn thời gian.</p>
+            </div>
+          </article>
+        </div>
+      </aside>
+
+      <aside class="world-leaderboard" aria-label="Bảng xếp hạng trong game">
+        <div class="world-panel-heading">
+          <strong>Nhà khám phá</strong>
+          <small id="world-leaderboard-status">Đang tải</small>
+        </div>
+        <ol id="world-leaderboard-list" class="world-leaderboard-list"></ol>
+      </aside>
+
+      <div class="world-location-card" aria-live="polite">
+        <span class="world-location-label">Vị trí hiện tại</span>
+        <strong id="world-location-name">Cổng văn học</strong>
+      </div>
+
+      <div class="world-controls" aria-label="Điều khiển di chuyển">
+        <div class="world-dpad">
+          <button type="button" data-world-key="w" aria-label="Tiến">▲</button>
+          <button type="button" data-world-key="a" aria-label="Trái">◀</button>
+          <button type="button" data-world-key="s" aria-label="Lùi">▼</button>
+          <button type="button" data-world-key="d" aria-label="Phải">▶</button>
+        </div>
+      </div>
+    </section>
     <footer id="footer"></footer>
-    <script type="module" src="../js/header_footer.js?v=studio-navigation-20261214"></script>
-    <script type="module" src="../js/game.js?v=studio-characters-20261214"></script>
+    <script type="module" src="../js/header_footer.js?v=open-world-20261217"></script>
+    <script type="module" src="../js/game.js?v=open-world-20261217"></script>
   </body>
 </html>

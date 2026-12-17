@@ -358,6 +358,7 @@ export function createImmersiveScene({ container, mode, getState }) {
   let pointerX = 0;
   let pointerY = 0;
   const movementKeys = new Set();
+  let lastWorldLocation = "";
 
   function resize() {
     if (disposed) return;
@@ -469,6 +470,32 @@ export function createImmersiveScene({ container, mode, getState }) {
         1.2,
         objects.character.position.z,
       );
+
+      const worldLandmarks = [
+        ["Châu thổ sông Hồng", -16, -15],
+        ["Huế", 16, -12],
+        ["Sông Hương", 18, 10],
+        ["Miền Trung", -12, 12],
+        ["Việt Bắc", 0, -22],
+      ];
+      let nearestName = "Cổng văn học";
+      let nearestDistance = 8;
+      worldLandmarks.forEach(([name, x, z]) => {
+        const distance = Math.hypot(
+          objects.character.position.x - x,
+          objects.character.position.z - z,
+        );
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestName = name;
+        }
+      });
+      if (nearestName !== lastWorldLocation) {
+        lastWorldLocation = nearestName;
+        window.dispatchEvent(
+          new CustomEvent("literary-world-location", { detail: { name: nearestName } }),
+        );
+      }
     }
 
     if (mode === "football" && objects.goalkeeper) {
